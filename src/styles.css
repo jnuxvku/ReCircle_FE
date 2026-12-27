@@ -282,7 +282,7 @@ small { font-size: 12px; }
 .detail .body { padding-top: 0; }
 .hero-img { margin: 0 -16px; height: 230px; background: var(--surface); display: grid; place-items: center; color: #868b94; }
 .giver { display: flex; gap: 10px; align-items: center; }
-.giver-r { margin-left: auto; text-align: right; }
+.giver-r { margin-left: auto; text-align: right; white-space: nowrap; flex: none; }
 .desc { color: #374151; }
 .facts { background: var(--surface); border-radius: 12px; padding: 4px 12px; }
 .facts div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; }
@@ -479,12 +479,14 @@ svg.flag { width: 20px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px 
 .icon-btn.bare { width: auto; height: auto; padding: 4px; background: transparent; }
 .icon-btn.bare.on { color: var(--green-dark); }
 .photo { overflow: hidden; }
-.photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Without a fixed cell a tall photo stretches its row and spills out of the box */
 .ph.has-img, .thumb, .hero-img { grid-template: 100% / 100%; }
 @media (max-width: 767px) {
   .photo:has(.photo-img) { height: 260px; }
   .hero-img:has(img) { height: 300px; }
+  /* these buttons lie on the photo, which can be dark */
+  .detail .hdr .icon-btn, .detail .hdr .lang-btn { background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); }
 }
 .photo .ai-tag { z-index: 1; }
 .notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -509,7 +511,7 @@ button.ph:disabled { opacity: 0.5; cursor: default; }
 .ph.has-img { padding: 0; overflow: visible; border-style: solid; }
 .ph.has-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
 .ph-x { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 14px; line-height: 1; display: grid; place-items: center; }
-.hero-img img { width: 100%; height: 100%; object-fit: contain; }
+.hero-img img { width: 100%; height: 100%; object-fit: cover; }
 .hero-img { overflow: hidden; }
 .thumbs { display: flex; gap: 8px; margin: 8px 0; }
 .thumbs button { width: 52px; height: 52px; border-radius: 10px; overflow: hidden; border: 2px solid transparent; padding: 0; }

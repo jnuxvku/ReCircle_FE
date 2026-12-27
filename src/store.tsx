@@ -57,6 +57,8 @@ type Store = {
   routeMin: number
   /** the phone's position, or the sample one until the user shares it */
   me: { lat: number; lng: number }
+  /** whether `me` is the phone's own position */
+  meKnown: boolean
   /** asks for the phone's position; the message to show when it cannot be used */
   locate: () => Promise<Key | null>
   error: Key | null
@@ -281,6 +283,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     routeKm: round1(routeStops.length * 1.35),
     routeMin: Math.max(0, routeStops.length * 9 - 1),
     me: here ?? ME,
+    meKnown: here !== null,
     locate,
     error,
     showError,

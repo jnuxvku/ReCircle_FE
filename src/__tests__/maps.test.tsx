@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -7,7 +7,7 @@ import { publicPlaces, publicRoute } from '../api/public-maps'
 
 vi.mock('../LiveMap', async (orig) => ({
   ...(await orig<typeof import('../LiveMap')>()),
-  LiveMap: () => null,
+  LiveMap: ({ fit }: { fit?: [number, number][] }) => <i data-testid="fit">{JSON.stringify(fit ?? null)}</i>,
   PinMap: ({ onMove }: { onMove: (at: [number, number]) => void }) => <button type="button" onClick={() => onMove([16.05, 108.24])}>move map</button>,
 }))
 
@@ -92,6 +92,25 @@ describe('screens', () => {
     expect(box.value).toBe('16.06050, 108.21200')
     await user.clear(box)
     expect((screen.getByRole('button', { name: 'Post for free' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('opens the map around the user, unless they are already using it', async () => {
+    let answer = () => {}
+    const getCurrentPosition = (ok: (p: unknown) => void) => {
+      answer = () => ok({ coords: { latitude: 16.048, longitude: 108.246 } })
+    }
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { geolocation: { getCurrentPosition } }))
+    window.location.hash = '#/map'
+    const first = render(<App />)
+    expect((await screen.findByTestId('fit')).textContent).toBe('null')
+    act(() => answer())
+    await waitFor(() => expect(screen.getByTestId('fit').textContent).toBe('[[16.048,108.246]]'))
+    first.unmount()
+
+    render(<App />)
+    await userEvent.click(await screen.findByLabelText(/Search/, { selector: '.searchbar input' }))
+    await act(async () => answer())
+    expect(screen.getByTestId('fit').textContent).toBe('null')
   })
 
   it('shows road distance, and says so when agreed times beat the shortest order', async () => {
