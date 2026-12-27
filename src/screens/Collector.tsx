@@ -5,7 +5,7 @@ import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, Screen, Toast, dotHtml, p
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
 import { PlaceList, usePlaces } from '../places'
-import { addDays, cleanDecimal, fromMinutes, plain, splitByEstimate, toMinutes, today, weekday } from '../logic'
+import { cleanDecimal, fromMinutes, plain, splitByEstimate, toMinutes, today } from '../logic'
 import { useI18n } from '../i18n'
 import { initials } from '../nickname'
 import { useData, useStore } from '../store'
@@ -13,6 +13,7 @@ import { agoText, dayText, distText, postDesc, postTitle } from '../helpers'
 import { api, type Place, type Route } from '../api'
 import { DEALER, DROPOFFS, ROUTE_START, WINDOWS, co2Of, round1, type Sorted } from '../data'
 import type { Key } from '../i18n/en'
+import { WhenPicker, firstWhen, isOpen } from '../when'
 
 /* 07 Map · Find pickups (+ drop-off layer) */
 export function MapScreen() {
@@ -250,16 +251,9 @@ export function Reserve() {
   const { id } = useParams()
   const { getPost, act, busy } = useStore()
   const p = getPost(id ?? '')
-  const [dayIdx, setDayIdx] = useState(0)
-  const win = WINDOWS[p?.windowIdx ?? 0]
-  const [slot, setSlot] = useState(win.slots[2])
+  const [when, setWhen] = useState(() => firstWhen(p?.windowIdx ?? 0))
   const [msg, setMsg] = useState('')
   if (!p) return <Screen back title="">—</Screen>
-  const dayKeys = ['day.sun', 'day.mon', 'day.tue', 'day.wed', 'day.thu', 'day.fri', 'day.sat'] as const
-  const days = [0, 1, 2, 3].map((i) => {
-    const day = addDays(today(), i)
-    return { i, day, date: Number(day.slice(8)), key: dayKeys[weekday(day)] as Key }
-  })
   return (
     <Screen
       tabs={false}
@@ -267,9 +261,9 @@ export function Reserve() {
       title={t('reserve.title')}
       footer={
         <Btn
-          disabled={busy || p.status !== 'posted' || p.owner === 'me'}
+          disabled={busy || p.status !== 'posted' || p.owner === 'me' || !isOpen(p.windowIdx, when)}
           onClick={async () => {
-            const body = { date: days[dayIdx].day, time: slot, message: msg.trim() || undefined }
+            const body = { ...when, message: msg.trim() || undefined }
             nav((await act('collector', () => api.reserve('collector', p.id, body))) ? '/pickups' : '/home')
           }}
         >
@@ -283,21 +277,7 @@ export function Reserve() {
             <span className="thumb sm"><MaterialIcon material={p.material} size={22} /></span>
             <span><b>{postTitle(p, t)}</b><span className="row gap"><CatBadge cat={p.cat} /><small className="muted">{p.area} · {distText(p.distM)}</small></span></span>
           </div>
-          <p className="label">{t('reserve.day')}</p>
-          <div className="days">
-            {days.map((d) => (
-              <button key={d.i} type="button" className={`day${dayIdx === d.i ? ' on' : ''}`} onClick={() => setDayIdx(d.i)}>
-                <small>{d.i === 0 ? t('reserve.today') : t(d.key)}</small>
-                <b>{d.date}</b>
-              </button>
-            ))}
-          </div>
-          <div className="row between"><p className="label">{t('reserve.time')}</p><small className="muted">{t('reserve.window', { w: win.hours })}</small></div>
-          <div className="slots">
-            {win.slots.map((s, i) => (
-              <button key={s} type="button" disabled={i === 0 && dayIdx === 0 && p.windowIdx === 0} className={`slot${slot === s ? ' on' : ''}`} onClick={() => setSlot(s)}>{s}</button>
-            ))}
-          </div>
+          <WhenPicker windowIdx={p.windowIdx} value={when} onChange={setWhen} />
         </div>
         <div className="col">
           <label className="field">

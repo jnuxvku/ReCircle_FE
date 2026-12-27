@@ -199,12 +199,13 @@ export function localApi(): Api {
         need(pickupOf(p).status === 'waiting', 'WRONG_STATUS')
         pickupOf(p).status = 'confirmed'
       }),
-    reschedule: (role, id, time) =>
+    reschedule: (role, id, { date, time }) =>
       update(() => {
         const p = find(id)
         need(isGiver(p, role) || isCollector(p, role), 'NOT_YOURS')
         need(p.status === 'reserved', 'WRONG_STATUS')
-        pickupOf(p).time = time
+        need(date === pickupOf(p).date || date >= today(), 'INVALID_DATE')
+        Object.assign(pickupOf(p), { date, time })
       }),
     cancelPickup: (role, id) =>
       update(() => {
