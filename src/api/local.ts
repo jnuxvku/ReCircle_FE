@@ -1,41 +1,45 @@
 import { ME, co2Of, type Cat, type Impact, type Material, type Pickup, type Post, type Role, type ThanksTag } from '../data'
 import type { Key } from '../i18n/en'
-import { distanceM, plain, round1, round2, splitByEstimate, today } from '../logic'
+import { distanceM, plain, round1, round2, splitByEstimate, today, weeksAgo } from '../logic'
 import guideItems from './guide-items.json'
 import { publicPlaces, publicRoute } from './public-maps'
 import { ApiError, type Api, type ReviewItem } from './types'
 
 /**
- * Sample backend that lives in this browser, for the demo site and for working without a server.
+ * Backend that lives in this browser, for working without a server. It starts empty, like the real one.
  * It follows the same rules as ReCircle_BE; when a rule changes there, change it here too.
  */
 
-const KEY = 'recircle.state.v2'
+const KEY = 'recircle.state.v3'
 const RESIDENT = 'Minh Anh'
 const COLLECTOR = 'Minh Khoa'
 
-type StoredPickup = Omit<Pickup, 'postId'>
-type StoredPost = Omit<Post, 'saves' | 'saved' | 'owner' | 'distM' | 'pickup'> & { baseSaves: number; savedBy: Role[]; pickup?: StoredPickup }
+/** Counts such as `saves` are worked out when a post is read, never stored. */
+type StoredPickup = Omit<Pickup, 'postId' | 'collectorPickups'> & { recycledAt?: string }
+type StoredPost = Omit<Post, 'saves' | 'saved' | 'owner' | 'distM' | 'giverShares' | 'pickup'> & { savedBy: Role[]; pickup?: StoredPickup }
 type StoredReview = ReviewItem & { correct?: boolean }
 type State = { posts: StoredPost[]; reviews: StoredReview[] }
 
-function seed(): State {
-  const post = (id: string, giver: string, giverShares: number, cat: Cat, material: Material, kg: number, qty: number, baseSaves: number, minutesAgo: number, place: Pick<Post, 'area' | 'address' | 'lat' | 'lng'>, pickup?: StoredPickup): StoredPost => ({
-    id, giver, giverShares, cat, material, kg, qty, baseSaves, ...place, pickup,
+const empty = (): State => ({ posts: [], reviews: [] })
+
+/** The sample posts and reviews of the server's /demo/samples. */
+function samples(): State {
+  const post = (id: string, giver: string, cat: Cat, material: Material, kg: number, qty: number, minutesAgo: number, place: Pick<Post, 'area' | 'address' | 'lat' | 'lng'>, pickup?: StoredPickup): StoredPost => ({
+    id, giver, cat, material, kg, qty, ...place, pickup,
     titleKey: `post.${id}.title` as Key,
     descKey: `post.${id}.desc` as Key,
     createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     windowIdx: 0, door: true, savedBy: [], photos: [],
     status: pickup ? 'reserved' : 'posted',
   })
-  const by = (collector: string, n: number, onTime: number, time: string): StoredPickup => ({ date: today(), time, status: 'confirmed', collector, collectorPickups: n, collectorOnTime: onTime })
+  const by = (collector: string, time: string): StoredPickup => ({ date: today(), time, status: 'confirmed', collector })
   return {
     posts: [
-      post('p1', RESIDENT, 23, 'recyclable', 'pet', 0.4, 12, 4, 12, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.0705, lng: 108.2125 }, by(COLLECTOR, 120, 98, '17:30')),
-      post('p2', 'Thu Hà', 11, 'recyclable', 'cardboard', 3.2, 8, 7, 25, { area: 'Thanh Khê', address: '112 Hàm Nghi, Thanh Khê', lat: 16.0655, lng: 108.2005 }),
-      post('p3', 'Quốc Bảo', 8, 'recyclable', 'paper', 5, 2, 2, 60, { area: 'Sơn Trà', address: '35 Ngô Quyền, Sơn Trà', lat: 16.069, lng: 108.234 }),
-      post('p4', RESIDENT, 23, 'food', 'food', 1.5, 1, 1, 120, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.056, lng: 108.2060 }),
-      post('p5', 'Văn Tài', 14, 'recyclable', 'alu', 0.45, 30, 5, 180, { area: 'Ngũ Hành Sơn', address: '8 Châu Thị Vĩnh Tế, Ngũ Hành Sơn', lat: 16.043, lng: 108.237 }, by('Hoàng Nam', 41, 95, '18:30')),
+      post('p1', RESIDENT, 'recyclable', 'pet', 0.4, 12, 12, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.0705, lng: 108.2125 }, by(COLLECTOR, '17:30')),
+      post('p2', 'Thu Hà', 'recyclable', 'cardboard', 3.2, 8, 25, { area: 'Thanh Khê', address: '112 Hàm Nghi, Thanh Khê', lat: 16.0655, lng: 108.2005 }),
+      post('p3', 'Quốc Bảo', 'recyclable', 'paper', 5, 2, 60, { area: 'Sơn Trà', address: '35 Ngô Quyền, Sơn Trà', lat: 16.069, lng: 108.234 }),
+      post('p4', RESIDENT, 'food', 'food', 1.5, 1, 120, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.056, lng: 108.2060 }),
+      post('p5', 'Văn Tài', 'recyclable', 'alu', 0.45, 30, 180, { area: 'Ngũ Hành Sơn', address: '8 Châu Thị Vĩnh Tế, Ngũ Hành Sơn', lat: 16.043, lng: 108.237 }, by('Hoàng Nam', '18:30')),
     ],
     reviews: [
       { id: 'r1', titleKey: 'admin.i1', confidence: 52, cat: 'recyclable', material: 'pet', answered: true },
@@ -52,7 +56,7 @@ function load(): State {
   } catch {
     /* unreadable or unavailable: start fresh */
   }
-  return seed()
+  return empty()
 }
 
 function save(state: State) {
@@ -86,18 +90,24 @@ export function localApi(): Api {
     return p.pickup
   }
 
+  const pickupView = (p: StoredPost): Pickup => {
+    const { recycledAt: _, ...k } = pickupOf(p)
+    return { ...k, postId: p.id, collectorPickups: state.posts.filter((x) => x.pickup?.status === 'completed' && x.pickup.collector === k.collector).length }
+  }
+
   const view = (p: StoredPost, role: Role): Post => {
-    const { baseSaves, savedBy, pickup, address, ...rest } = p
+    const { savedBy, pickup, address, ...rest } = p
     const mine = isGiver(p, role)
     const collecting = isCollector(p, role)
     return {
       ...rest,
       address: mine || (collecting && pickup?.status !== 'waiting') ? address : undefined,
       distM: distanceM(ME, p),
-      saves: baseSaves + savedBy.length,
+      giverShares: state.posts.filter((x) => x.giver === p.giver).length,
+      saves: savedBy.length,
       saved: savedBy.includes(role),
       owner: mine ? 'me' : 'other',
-      pickup: pickup && (mine || collecting) ? { ...pickup, postId: p.id } : undefined,
+      pickup: pickup && (mine || collecting) ? pickupView(p) : undefined,
     }
   }
   const newest = (a: StoredPost, b: StoredPost) => b.createdAt.localeCompare(a.createdAt)
@@ -110,7 +120,7 @@ export function localApi(): Api {
     const items = state.reviews.filter((r) => r.correct === undefined)
     const done = state.reviews.length - items.length
     const correct = state.reviews.filter((r) => r.correct).length
-    return { pending: 21 + items.length, reviewed: 312 + done, accuracy: Math.round((100 * (271 + correct)) / (312 + done)), items }
+    return { pending: items.length, reviewed: done, accuracy: done ? Math.round((100 * correct) / done) : null, items }
   }
 
   return {
@@ -125,7 +135,7 @@ export function localApi(): Api {
     createPost: (role, d) =>
       update(() => {
         need(role === 'resident', 'WRONG_ROLE')
-        const post: StoredPost = { ...d, id: `n${Date.now()}`, giver: RESIDENT, giverShares: 23, createdAt: new Date().toISOString(), baseSaves: 0, savedBy: [], status: 'posted' }
+        const post: StoredPost = { ...d, id: `n${Date.now()}`, giver: RESIDENT, createdAt: new Date().toISOString(), savedBy: [], status: 'posted' }
         state.posts.push(post)
         return view(post, role)
       }),
@@ -138,7 +148,7 @@ export function localApi(): Api {
     pickups: async (role) =>
       state.posts
         .filter((p) => isCollector(p, role))
-        .map((p) => ({ ...pickupOf(p), postId: p.id, post: view(p, role) }))
+        .map((p) => ({ ...pickupView(p), post: view(p, role) }))
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
     reserve: (role, id, { date, time, message }) =>
       update(() => {
@@ -146,7 +156,7 @@ export function localApi(): Api {
         const p = find(id)
         need(p.status === 'posted', 'ALREADY_RESERVED')
         need(date >= today(), 'INVALID_DATE')
-        p.pickup = { date, time, message, status: p.door ? 'confirmed' : 'waiting', collector: COLLECTOR, collectorPickups: 120, collectorOnTime: 98 }
+        p.pickup = { date, time, message, status: p.door ? 'confirmed' : 'waiting', collector: COLLECTOR }
         p.status = 'reserved'
       }),
     confirmPickup: (role, id) =>
@@ -194,7 +204,7 @@ export function localApi(): Api {
         need(loads.every((p) => isCollector(p, role)), 'NOT_YOURS')
         need(loads.every((p) => p.status === 'pickedUp'), 'NOT_PICKED_UP')
         splitByEstimate(scaleKg, loads.map((p) => ({ p, kg: pickupOf(p).kg ?? p.kg }))).forEach(({ p, finalKg }) => {
-          Object.assign(pickupOf(p), { finalKg, finalCo2: round2(co2Of(p.material, finalKg)) })
+          Object.assign(pickupOf(p), { finalKg, finalCo2: round2(co2Of(p.material, finalKg)), recycledAt: new Date().toISOString() })
           p.status = 'recycled'
         })
       }),
@@ -203,16 +213,17 @@ export function localApi(): Api {
       const recycled = completed.filter((p) => p.status === 'recycled')
       const kgOf = (list: StoredPost[]) => list.reduce((s, p) => s + (p.pickup?.finalKg ?? 0), 0)
       const co2 = recycled.reduce((s, p) => s + (p.pickup?.finalCo2 ?? 0), 0)
-      const add = (base: number, m: Material) => round1(base + kgOf(recycled.filter((p) => p.material === m)))
+      const by = (m: Material) => round1(kgOf(recycled.filter((p) => p.material === m)))
+      const week = [0, 1, 2, 3, 4, 5].map((i) => round1(kgOf(recycled.filter((p) => weeksAgo(p.pickup!.recycledAt!) === 5 - i))))
       return {
-        co2: round1(18.4 + co2),
-        items: 32 + recycled.length,
-        kg: round1(41.2 + kgOf(recycled)),
-        points: 360 + recycled.length * 12,
+        co2: round1(co2),
+        items: recycled.length,
+        kg: round1(kgOf(recycled)),
+        points: recycled.length * 12,
         confirmed: recycled.length > 0 && recycled.length === completed.length,
         confirmedCo2: round1(co2),
-        weekly: [3.1, 5.4, 4.3, 7.6, 6.2, round1(8.4 + kgOf(recycled))],
-        byMaterial: { cardboard: add(18.4, 'cardboard'), pet: add(12.1, 'pet'), paper: add(7.3, 'paper'), alu: add(3.4, 'alu') },
+        weekly: week,
+        byMaterial: { cardboard: by('cardboard'), pet: by('pet'), paper: by('paper'), alu: by('alu') },
       }
     },
     sendToReviewer: ({ confidence, photo }) =>
@@ -238,7 +249,13 @@ export function localApi(): Api {
     route: publicRoute,
     reset: () =>
       update(() => {
-        state = seed()
+        state = empty()
+      }),
+    addSamples: () =>
+      update(() => {
+        const s = samples()
+        if (!state.posts.some((p) => p.id === 'p1')) state.posts.push(...s.posts)
+        if (!state.reviews.some((r) => r.id === 'r1')) state.reviews.push(...s.reviews)
       }),
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Bell, Camera, Check, ChevronDown, Leaf, Recycle, Search, Truck, User, Home as HomeIcon } from 'lucide-react'
+import { Bell, Camera, Check, Leaf, Recycle, Search, Truck, User, Home as HomeIcon } from 'lucide-react'
 import { Btn, CatBadge, Chip, MaterialIcon, Screen, Toast, useToast } from '../components'
 import { useI18n } from '../i18n'
 import { useData, useStore } from '../store'
@@ -101,7 +101,7 @@ export function MyShares() {
               <>
                 <div className="collector">
                   <span className="avatar">{p.pickup.collector.split(' ').map((w) => w[0]).join('')}</span>
-                  <span><b>{p.pickup.collector}</b><small className="muted block">{t('shares.collectorMeta', { when: when(p.pickup), n: p.pickup.collectorPickups, p: p.pickup.collectorOnTime })}</small></span>
+                  <span><b>{p.pickup.collector}</b><small className="muted block">{p.pickup.collectorPickups > 0 ? t('shares.collectorMeta', { when: when(p.pickup), n: p.pickup.collectorPickups }) : t('shares.collectorNew', { when: when(p.pickup) })}</small></span>
                 </div>
                 {p.pickup.message && <p className="msg">“{p.pickup.message}”</p>}
                 {p.pickup.status === 'waiting' && (
@@ -195,17 +195,19 @@ export function PickedUp() {
 export function Impact() {
   const { t } = useI18n()
   const nav = useNavigate()
-  const { role, setRole, resetDemo } = useStore()
+  const { role, setRole, clearAll, addSamples, busy } = useStore()
   const { impact } = useData()
+  const [asking, setAsking] = useState(false)
+  const { text, show } = useToast()
   const weekly = impact.weekly
-  const maxW = Math.max(...weekly)
+  const maxW = Math.max(1, ...weekly)
   const mats = (['cardboard', 'pet', 'paper', 'alu'] as const).map((m) => ({ key: `impact.${m}` as Key, kg: impact.byMaterial[m] }))
-  const maxM = Math.max(...mats.map((m) => m.kg))
+  const maxM = Math.max(1, ...mats.map((m) => m.kg))
   const items = impact.items
   return (
     <Screen
       title={t('impact.title')}
-      right={<span className="pill-sel">{t('impact.period')} <ChevronDown size={14} /></span>}
+      right={<span className="pill-sel">{t('impact.period')}</span>}
       className="impact"
     >
       <div className="cols">
@@ -214,7 +216,7 @@ export function Impact() {
             <small><Leaf size={13} /> {t('impact.co2')}</small>
             <p className="co2-num">{impact.co2.toFixed(1)}<span> kg</span></p>
             <small>{t('impact.calc')}</small>
-            <small className={`co2-state${impact.confirmed ? ' ok' : ''}`}>{impact.confirmed ? <><Check size={12} /> {t('impact.confNote')}</> : t('impact.estNote')}</small>
+            <small className={`co2-state${impact.confirmed ? ' ok' : ''}`}>{impact.confirmed ? <><Check size={12} /> {t('impact.confNote')}</> : t(items === 0 ? 'impact.none' : 'impact.estNote')}</small>
           </section>
           <div className="grid3">
             <div className="stat"><b>{items}</b><small className="muted">{t('impact.items')}</small></div>
@@ -227,7 +229,7 @@ export function Impact() {
               {weekly.map((v, i) => (
                 <span key={i} className="bar-col">
                   {i === weekly.length - 1 && <small className="green">{v}</small>}
-                  <i className={i === weekly.length - 1 ? 'cur' : ''} style={{ height: `${Math.max(10, (v / maxW) * 100)}%` }} />
+                  <i className={i === weekly.length - 1 ? 'cur' : ''} style={{ height: `${Math.max(v > 0 ? 10 : 2, (v / maxW) * 100)}%` }} />
                   <small className="muted">W{i + 1}</small>
                 </span>
               ))}
@@ -253,10 +255,22 @@ export function Impact() {
               </div>
             </div>
             <button type="button" className="link" onClick={() => nav('/admin')}>{t('impact.admin')}</button>
-            <button type="button" className="link" onClick={resetDemo}>{t('common.resetDemo')}</button>
+            <button type="button" className="link" disabled={busy} onClick={() => void addSamples().then((ok) => ok && show(t('demo.added')))}>{t('demo.addSamples')}</button>
+            {asking ? (
+              <div className="row between">
+                <small>{t('demo.sure')}</small>
+                <span className="row gap">
+                  <button type="button" className="link" onClick={() => setAsking(false)}>{t('demo.keep')}</button>
+                  <button type="button" className="link warn" onClick={clearAll}>{t('demo.delete')}</button>
+                </span>
+              </div>
+            ) : (
+              <button type="button" className="link" onClick={() => setAsking(true)}>{t('demo.clearAll')}</button>
+            )}
           </div>
         </div>
       </div>
+      <Toast text={text} />
     </Screen>
   )
 }
@@ -282,7 +296,7 @@ export function Admin() {
     <Screen back title={t('admin.title')} tabs={false}>
       <div className="grid3">
         <div className="stat"><b>{queue?.pending ?? '–'}</b><small className="muted">{t('admin.pending')}</small></div>
-        <div className="stat"><b className="green">{queue ? `${queue.accuracy}%` : '–'}</b><small className="muted">{t('admin.accuracy')}</small></div>
+        <div className="stat"><b className="green">{queue && queue.accuracy !== null ? `${queue.accuracy}%` : '–'}</b><small className="muted">{t('admin.accuracy')}</small></div>
         <div className="stat"><b>{queue?.reviewed ?? '–'}</b><small className="muted">{t('admin.reviewed')}</small></div>
       </div>
       <div className="seg">

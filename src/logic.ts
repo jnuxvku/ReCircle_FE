@@ -36,11 +36,18 @@ export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng
 
 const TZ = 'Asia/Ho_Chi_Minh'
 /** YYYY-MM-DD */
-export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+const dayOf = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+export const today = () => dayOf(new Date())
 /** HH:mm of an ISO timestamp */
 export const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 export const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
 export const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
+
+/** Whole weeks between the week of a timestamp and this one. Weeks start on Monday. */
+export const weeksAgo = (iso: string) => {
+  const monday = (day: string) => Date.parse(addDays(day, -((weekday(day) + 6) % 7)))
+  return Math.round((monday(today()) - monday(dayOf(new Date(iso)))) / (7 * 86_400_000))
+}
 
 export const toMinutes = (time: string) => {
   const [h, m] = time.split(':').map(Number)

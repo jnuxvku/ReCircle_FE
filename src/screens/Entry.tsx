@@ -10,7 +10,7 @@ import { useI18n } from '../i18n'
 import { useData, useStore, type Draft } from '../store'
 import { agoText, distText, fileToDataUrl, materialFor, materialText, postTitle } from '../helpers'
 import { api, type ClassifyHint } from '../api'
-import { SPOTS, WINDOWS, co2Of, round1, type Cat, type Material, type Post, type Role } from '../data'
+import { WINDOWS, co2Of, round1, type Cat, type Material, type Post, type Role } from '../data'
 import { cleanDecimal } from '../logic'
 import type { Key } from '../i18n/en'
 
@@ -120,9 +120,9 @@ export function Home() {
   const nav = useNavigate()
   const { feed } = useData()
   const [filter, setFilter] = useState<'all' | Cat | 'near'>('all')
-  const [focus, setFocus] = useState<string | null>('p2')
+  const [focus, setFocus] = useState<string | null>(null)
   const list = feed.filter((p) => (filter === 'all' ? true : filter === 'near' ? p.distM <= 1000 : p.cat === filter))
-  const focused = feed.find((p) => p.id === focus)
+  const focused = feed.find((p) => p.id === focus) ?? feed[0]
   return (
     <Screen
       title={
@@ -138,7 +138,6 @@ export function Home() {
     >
       <div className="home-grid">
         <section className="home-list">
-          <div className="banner-mint"><Recycle size={16} /> <span>{t('home.banner')}</span></div>
           <div className="chips">
             <Chip active={filter === 'all'} onClick={() => setFilter('all')}>{t('home.all')}</Chip>
             <Chip active={filter === 'recyclable'} onClick={() => setFilter('recyclable')}>{t('cat.recyclable')}</Chip>
@@ -147,17 +146,17 @@ export function Home() {
             <Chip active={filter === 'near'} onClick={() => setFilter('near')}>{t('home.within1km')}</Chip>
           </div>
           <p className="count">{t('home.count', { n: list.length })}</p>
-          {list.length === 0 && <p className="muted center pad">{t('home.empty')}</p>}
+          {list.length === 0 && <p className="muted center pad">{t(feed.length === 0 ? 'home.none' : 'home.empty')}</p>}
           <div className="list">
             {list.map((p) => (
-              <PostRow key={p.id} post={p} active={focus === p.id} onClick={() => nav(`/post/${p.id}`)} />
+              <PostRow key={p.id} post={p} active={focused?.id === p.id} onClick={() => nav(`/post/${p.id}`)} />
             ))}
           </div>
         </section>
         <section className="home-map" aria-hidden={false}>
           <MapCanvas>
             <LiveMap
-              markers={feed.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focus === p.id), label: postTitle(p, t), onClick: () => setFocus(p.id) }))}
+              markers={feed.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focused?.id === p.id), label: postTitle(p, t), onClick: () => setFocus(p.id) }))}
             />
             {focused && (
               <button type="button" className="map-card" onClick={() => nav(`/post/${focused.id}`)}>
@@ -295,6 +294,7 @@ export function AIResult({ dim = false }: { dim?: boolean }) {
             <div className="conf">
               <div className="row between"><small>{t('result.confidence')}</small><b className="green">{draft.confidence}%</b></div>
               <div className="bar"><i style={{ width: `${draft.confidence}%` }} /></div>
+              {draft.itemKey === 'result.item' && <small className="warn">{t('result.sample')}</small>}
             </div>
           )}
           <p className="label">{t('result.notRight')}</p>
@@ -430,7 +430,7 @@ export function WritePost() {
   const [qty, setQty] = useState(String(draft.qty))
   const [kg, setKg] = useState(String(draft.kg))
   const [win, setWin] = useState(0)
-  const [spot, setSpot] = useState<Spot | null>(SPOTS[0])
+  const [spot, setSpot] = useState<Spot | null>(null)
   const valid = spot !== null && title.trim() !== '' && Number(qty) >= 1 && Number(kg) >= 0.01
   return (
     <Screen

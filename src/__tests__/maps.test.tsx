@@ -19,6 +19,7 @@ beforeEach(async () => {
     return Response.json(url.includes('/trip/') ? trip : url.includes('/route/') ? route : places)
   })
   await api.reset()
+  await api.addSamples()
   localStorage.clear()
 })
 afterEach(() => {

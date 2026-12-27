@@ -32,7 +32,7 @@ export function MapScreen() {
   const { feed } = useData()
   const [filter, setFilter] = useState<'all' | 'recyclable' | 'food' | 'other' | '2kg' | 'now' | 'near'>('all')
   const [moreFilters, setMoreFilters] = useState(false)
-  const [focus, setFocus] = useState<string>('p2')
+  const [focus, setFocus] = useState<string | null>(null)
   const needle = place ? '' : plain(q.trim())
   const matches = (p: (typeof feed)[number]) => plain(`${postTitle(p, t)} ${p.area}`).includes(needle)
   // text that matches no post is a place search: keep the pins while the places load
@@ -41,7 +41,7 @@ export function MapScreen() {
   const chosen = feed.filter((p) => selected.includes(p.id) && p.status === 'posted')
   const kg = round1(chosen.reduce((s, p) => s + p.kg, 0))
   const km = round1(chosen.length * 0.8)
-  const focused = feed.find((p) => p.id === focus)
+  const focused = shown.find((p) => p.id === focus) ?? shown[0]
   const planRoute = async () => {
     const ok = await act('collector', async () => {
       // new stops go after the ones already planned for today, 15 minutes apart
@@ -143,7 +143,7 @@ export function MapScreen() {
                   </button>
                 </div>
               ) : (
-                <p className="map-hint light">{shown.length === 0 ? t('map.empty') : t('map.hint')}</p>
+                <p className="map-hint light">{shown.length === 0 ? t(feed.length === 0 ? 'home.none' : 'map.empty') : t('map.hint')}</p>
               )}
             </>
           )}
@@ -203,7 +203,7 @@ export function PostDetail() {
           <div className="giver">
             <span className="avatar">{p.giver.split(' ').map((w) => w[0]).join('')}</span>
             <span><b>{p.giver}</b><small className="muted block">{p.address ?? p.area}, Da Nang</small></span>
-            <span className="giver-r"><small className="green">{t('post.shares', { n: p.giverShares })}</small><small className="muted block">{t('post.trusted')}</small></span>
+            <span className="giver-r"><small className="green">{t('post.shares', { n: p.giverShares })}</small></span>
           </div>
           <h2 className="res-title">{postTitle(p, t)}</h2>
           <div className="row gap"><CatBadge cat={p.cat} /><small className="muted">{agoText(p, t)} · {t('post.saved', { n: p.saves })}</small></div>

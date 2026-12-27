@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { co2Of, FACTOR } from '../data'
-import { addDays, cleanDecimal, fromMinutes, round1, round2, splitByEstimate, toMinutes, weekday } from '../logic'
+import { addDays, cleanDecimal, fromMinutes, round1, round2, splitByEstimate, toMinutes, weekday, weeksAgo } from '../logic'
 
 describe('splitByEstimate', () => {
   it('splits the scale weight in proportion to each estimate', () => {
@@ -50,6 +50,12 @@ describe('typing and dates', () => {
   it('adds days across months and knows the weekday', () => {
     expect(addDays('2026-12-30', 3)).toBe('2027-01-02')
     expect(weekday('2026-12-22')).toBe(2)
+  })
+
+  it('counts weeks from Monday in Da Nang time', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-28T02:00:00Z') }) // Monday 09:00
+    expect(['2026-12-27T16:59:00Z', '2026-12-27T17:00:00Z', '2026-12-20T17:00:00Z', '2026-12-20T16:00:00Z'].map(weeksAgo)).toEqual([1, 0, 1, 2])
+    vi.useRealTimers()
   })
 
   it('converts times', () => {

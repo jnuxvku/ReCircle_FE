@@ -14,7 +14,7 @@ it('waits for a sleeping server, then shows the feed without a tap', async () =>
   window.location.hash = '#/home'
   render(<App />)
   expect(await screen.findByText(/Waking up the server/)).toBeTruthy()
-  expect((await screen.findAllByText('12 PET bottles, rinsed', {}, { timeout: 6000 })).length).toBeGreaterThan(0)
+  expect(await screen.findByText(/No posts yet/, {}, { timeout: 6000 })).toBeTruthy()
 }, 10_000)
 
 it('shows the retry button for other errors', async () => {

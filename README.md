@@ -40,7 +40,7 @@ The design follows Easeul's Figma (ReCircle — Mobile UI). Progress and remaini
 
 ## Frontend
 
-Built with Vite, React, TypeScript, and react-router-dom (HashRouter). Mobile width (390px) is the baseline; from 768px up it switches to a top nav, side margins (content up to 1240px) and two-column views. Without a backend it runs on sample data in the browser; with `VITE_API_URL` it uses [ReCircle_BE](https://github.com/jnuxvku/ReCircle_BE).
+Built with Vite, React, TypeScript, and react-router-dom (HashRouter). Mobile width (390px) is the baseline; from 768px up it switches to a top nav, side margins (content up to 1240px) and two-column views. Without a backend it keeps its data in the browser; with `VITE_API_URL` it uses [ReCircle_BE](https://github.com/jnuxvku/ReCircle_BE).
 
 ### Run
 
@@ -80,7 +80,7 @@ npm test         # unit and flow tests (Vitest)
 Demo shortcuts on the snap screen: `1` normal result, `2` AI unsure, `3` not for pickup.
 Maps use OpenStreetMap tiles (Leaflet), so the map needs an internet connection.
 To use the real backend, start ReCircle_BE and put `VITE_API_URL=http://localhost:8080` in `.env.local`; see `docs/API.md`.
-Without a backend, demo state is saved in the browser. "Reset demo data" at the bottom of the Impact screen clears it. **With a backend, the reset clears the server's data for everyone.**
+The app starts empty and every number comes from real use. At the bottom of the Impact screen, "Add sample posts" fills it for a presentation and "Delete all data" empties it. **With a backend, both act on the server's data for everyone.**
 On the snap screen, the gallery button lets you pick a real photo to preview on the result screen (the AI result is still a sample).
 
 ### i18n (EN / VI / KO)
@@ -97,7 +97,7 @@ src/
   App.tsx            routing
   components.tsx     shared UI (headers, tab bar, language switcher, map)
   store.tsx          app state: loads from the API, runs changes, shows errors
-  api/               types.ts (what the app needs), http.ts (ReCircle_BE), local.ts (sample data)
+  api/               types.ts (what the app needs), http.ts (ReCircle_BE), local.ts (data in the browser)
   data.ts            types, CO2e factors, sample places
   i18n/              translations
   screens/           screens
@@ -105,6 +105,6 @@ src/
 
 ### Sample values (to be finalized)
 
-- Posts, map coordinates, drop-off points, and sorting rules are all sample data
+- Drop-off points, the scrap dealer, sorting rules, and the AI result without an AI server are samples
 - CO₂e factors are placeholders (`FACTOR` in `src/data.ts`); final values will follow the EPA WARM v16 rule table
 - App name, login (none in the demo), and collector rewards are undecided

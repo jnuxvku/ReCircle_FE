@@ -42,7 +42,6 @@ const en = {
   'onb.continue': 'Get started',
 
   // home
-  'home.banner': 'This week in Hải Châu: 1,284 kg recycled · 2.1 t CO₂e avoided',
   'home.all': 'All',
   'home.within1km': 'Within 1 km',
   'home.count': '{n} items nearby',
@@ -64,7 +63,6 @@ const en = {
   'ago.hour': '{n} h ago',
   'post.saved': '{n} saved',
   'post.shares': '{n} shares',
-  'post.trusted': 'Trusted giver',
 
   // snap
   'snap.title': 'Take a photo',
@@ -245,7 +243,7 @@ const en = {
   'shares.reserved': 'Reserved',
   'shares.pickedUp': 'Picked up',
   'shares.recycled': 'Recycled',
-  'shares.collectorMeta': '{when} · {n} pickups · {p}% on time',
+  'shares.collectorMeta': '{when} · {n} pickups',
   'shares.changeTime': 'Change time',
   'shares.cancel': 'Cancel',
   'shares.waitingCollector': 'Waiting for a collector',
@@ -255,7 +253,7 @@ const en = {
 
   // impact
   'impact.title': 'My impact',
-  'impact.period': 'This month',
+  'impact.period': 'All time',
   'impact.co2': 'CO₂e you helped avoid',
   'impact.calc': 'Calculated from item weights × EPA WARM v16 factors',
   'impact.estNote': 'Estimate until the scrap dealer weighs it',
@@ -274,7 +272,7 @@ const en = {
   // admin
   'admin.title': 'Review AI results',
   'admin.pending': 'Pending',
-  'admin.accuracy': 'AI accuracy (7d)',
+  'admin.accuracy': 'AI accuracy',
   'admin.reviewed': 'Reviewed',
   'admin.tLow': 'Low confidence',
   'admin.tUser': 'User corrected',
@@ -347,7 +345,16 @@ const en = {
   'notif.confirmed': 'Scale reading confirmed. {co2} kg CO₂e added to your impact.',
   'notif.tip': 'Tip: rinse bottles and flatten boxes before posting.',
   'notif.welcome': 'Welcome to ReCircle. Take a photo to share your first item.',
-  'common.resetDemo': 'Reset demo data',
+  'demo.addSamples': 'Add sample posts',
+  'demo.added': 'Sample posts added',
+  'demo.clearAll': 'Delete all data',
+  'demo.sure': 'Delete all posts and records, for everyone?',
+  'demo.keep': 'Cancel',
+  'demo.delete': 'Delete',
+  'shares.collectorNew': '{when} · New collector',
+  'home.none': 'No posts yet. Take a photo to share the first one.',
+  'impact.none': 'Adds up here once the scrap dealer weighs a pickup',
+  'result.sample': 'Sample result: the AI is not connected yet',
 
   // empty states, photos
   'home.empty': 'No items match this filter.',
@@ -392,7 +399,7 @@ const en = {
   'places.none': 'No places found in Da Nang.',
   'loc.find': 'My location',
   'loc.off': 'Could not get your location. Check the permission.',
-  'loc.outside': 'You are outside Da Nang, so the sample location is used.',
+  'loc.outside': 'You are outside Da Nang, so the city centre is used.',
   'error.map': 'Map search is not answering. Please try again.',
   'error.generic': 'Something went wrong. Please try again.',
 } as const

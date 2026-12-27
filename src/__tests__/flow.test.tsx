@@ -9,12 +9,28 @@ vi.mock('../LiveMap', async (orig) => ({ ...(await orig<typeof import('../LiveMa
 
 beforeEach(async () => {
   await api.reset()
+  await api.addSamples()
   localStorage.clear()
   window.location.hash = '#/'
 })
 afterEach(cleanup)
 
 describe('app flow', () => {
+  it('opens on an empty feed, and deletes only after a second tap', async () => {
+    window.location.hash = '#/impact'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByText('Delete all data'))
+    expect(await api.feed('resident')).toHaveLength(5)
+    await user.click(screen.getByText('Cancel'))
+    expect(await api.feed('resident')).toHaveLength(5)
+    cleanup()
+    await api.reset()
+    window.location.hash = '#/home'
+    render(<App />)
+    expect(await screen.findByText(/No posts yet/)).toBeTruthy()
+  })
+
   it('goes from the role picker straight to the home feed', async () => {
     const user = userEvent.setup()
     render(<App />)
@@ -29,9 +45,9 @@ describe('app flow', () => {
     render(<App />)
     const row = (await screen.findAllByText('12 PET bottles, rinsed'))[0].closest('.post-row') as HTMLElement
     const heart = within(row).getByRole('button', { name: 'Save' })
-    expect(heart.textContent).toContain('4')
+    expect(heart.textContent).toContain('0')
     await user.click(heart)
-    await waitFor(() => expect(heart.textContent).toContain('5'))
+    await waitFor(() => expect(heart.textContent).toContain('1'))
     expect(window.location.hash).toBe('#/home')
   })
 
