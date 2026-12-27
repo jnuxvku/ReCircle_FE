@@ -123,11 +123,12 @@ describe('app flow', () => {
     window.location.hash = '#/dropoff'
     const user = userEvent.setup()
     render(<App />)
-    const input = (await screen.findByLabelText("1. Dealer's scale reading")) as HTMLInputElement
-    expect(input.value).toBe('3.2') // follows the collector's 3 kg, not the first estimate
-    await user.clear(input)
+    const input = (await screen.findByLabelText("1. Dealer's scale reading (optional)")) as HTMLInputElement
+    expect(input.placeholder).toBe('3') // the collector's 3 kg, not the first estimate
+    expect(screen.getByRole('button', { name: 'Finish with the estimates' })).toBeTruthy()
     await user.type(input, '10.5')
     expect(input.value).toBe('10.5')
+    expect(screen.getByRole('button', { name: 'Confirm drop-off' })).toBeTruthy()
   })
 
   it('brings a request to the resident, who accepts it', async () => {

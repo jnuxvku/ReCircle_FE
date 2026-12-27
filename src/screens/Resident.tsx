@@ -7,7 +7,7 @@ import { MAX_NAME, initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, postTitle } from '../helpers'
 import { api, type GuideItem, type ReviewQueue } from '../api'
-import { co2Of, round1, type Cat, type Pickup, type Post, type Status } from '../data'
+import { co2Of, roundKg, type Cat, type Pickup, type Post, type Status } from '../data'
 import { clock } from '../logic'
 import { ChangeTimeSheet } from '../when'
 import type { Key } from '../i18n/en'
@@ -163,10 +163,10 @@ export function PickedUp() {
   const p = getPost(id ?? '')
   const k = p?.pickup
   if (!p || !k?.completedAt) return <Screen close title="">—</Screen>
-  const final = k.finalKg !== undefined
+  const final = k.finalKg !== undefined && k.measured !== false
   const kg = k.finalKg ?? k.kg ?? p.kg
   const when = clock(k.completedAt)
-  const co2 = round1(k.finalCo2 ?? co2Of(p.material, kg))
+  const co2 = roundKg(k.finalCo2 ?? co2Of(p.material, kg))
   const next = routeStops.find((r) => !r.done)
   // the collector goes on with the route; the resident is done
   const done = role === 'resident' || final ? '/impact' : next ? `/pickup/${next.post.id}/complete` : '/dropoff'
@@ -226,6 +226,7 @@ export function Impact() {
   const mats = (['cardboard', 'pet', 'paper', 'alu'] as const).map((m) => ({ key: `impact.${m}` as Key, kg: impact.byMaterial[m] }))
   const maxM = Math.max(1, ...mats.map((m) => m.kg))
   const items = impact.items
+  const grams = impact.co2 > 0 && impact.co2 < 1
   return (
     <Screen
       title={t('impact.title')}
@@ -236,7 +237,7 @@ export function Impact() {
         <div className="col">
           <section className="co2-card">
             <small><Leaf size={13} /> {t('impact.co2')}</small>
-            <p className="co2-num">{impact.co2.toFixed(1)}<span> kg</span></p>
+            <p className="co2-num">{grams ? Math.round(impact.co2 * 1000) : impact.co2.toFixed(1)}<span> {grams ? 'g' : 'kg'}</span></p>
             <small>{t('impact.calc')}</small>
             <small className={`co2-state${impact.confirmed ? ' ok' : ''}`}>{impact.confirmed ? <><Check size={12} /> {t('impact.confNote')}</> : t(items === 0 ? 'impact.none' : 'impact.estNote')}</small>
           </section>

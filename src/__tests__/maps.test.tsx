@@ -116,7 +116,7 @@ describe('screens', () => {
   it('shows road distance, and says so when agreed times beat the shortest order', async () => {
     for (const id of ['p2', 'p3']) await api.reserve('collector', id, { date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()), time: id === 'p2' ? '18:00' : '19:00' })
     vi.stubGlobal('fetch', async (url: string) =>
-      Response.json(url.includes('/trip/') ? { waypoints: [0, 2, 1, 3, 4].map((waypoint_index) => ({ waypoint_index })) } : route))
+      Response.json(url.includes('/trip/') ? { waypoints: [0, 2, 1, 3].map((waypoint_index) => ({ waypoint_index })) } : route))
     localStorage.setItem('recircle.role', 'collector')
     window.location.hash = '#/route'
     render(<App />)

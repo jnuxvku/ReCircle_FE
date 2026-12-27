@@ -1,6 +1,6 @@
 import { ME, co2Of, type Cat, type Impact, type Material, type Pickup, type Post, type Role, type ThanksTag } from '../data'
 import type { Key } from '../i18n/en'
-import { distanceM, plain, round1, round2, splitByEstimate, today, weeksAgo } from '../logic'
+import { distanceM, plain, round3, roundKg, splitByEstimate, today, weeksAgo } from '../logic'
 import guideItems from './guide-items.json'
 import { savedLang } from '../i18n'
 import { MAX_NAME, randomName } from '../nickname'
@@ -234,28 +234,30 @@ export function localApi(): Api {
     dropoff: (role, { scaleKg, postIds }) =>
       update(() => {
         const loads = postIds.map(find)
-        need(scaleKg > 0 && loads.length > 0, 'INVALID_REQUEST')
+        need((scaleKg === undefined || scaleKg > 0) && loads.length > 0, 'INVALID_REQUEST')
         need(loads.every((p) => isCollector(p, role)), 'NOT_YOURS')
         need(loads.every((p) => p.status === 'pickedUp'), 'NOT_PICKED_UP')
-        splitByEstimate(scaleKg, loads.map((p) => ({ p, kg: pickupOf(p).kg ?? p.kg }))).forEach(({ p, finalKg }) => {
-          Object.assign(pickupOf(p), { finalKg, finalCo2: round2(co2Of(p.material, finalKg)), recycledAt: new Date().toISOString() })
+        const parts = loads.map((p) => ({ p, kg: pickupOf(p).kg ?? p.kg }))
+        const split = scaleKg === undefined ? parts.map((x) => ({ ...x, finalKg: x.kg })) : splitByEstimate(scaleKg, parts)
+        split.forEach(({ p, finalKg }) => {
+          Object.assign(pickupOf(p), { finalKg, finalCo2: round3(co2Of(p.material, finalKg)), measured: scaleKg !== undefined, recycledAt: new Date().toISOString() })
           p.status = 'recycled'
         })
       }),
     impact: async (role): Promise<Impact> => {
       const completed = state.posts.filter((p) => (isGiver(p, role) || isCollector(p, role)) && p.pickup?.status === 'completed')
-      const recycled = completed.filter((p) => p.status === 'recycled')
-      const kgOf = (list: StoredPost[]) => list.reduce((s, p) => s + (p.pickup?.finalKg ?? 0), 0)
-      const co2 = recycled.reduce((s, p) => s + (p.pickup?.finalCo2 ?? 0), 0)
-      const by = (m: Material) => round1(kgOf(recycled.filter((p) => p.material === m)))
-      const week = [0, 1, 2, 3, 4, 5].map((i) => round1(kgOf(recycled.filter((p) => weeksAgo(p.pickup!.recycledAt!) === 5 - i))))
+      const weighed = completed.filter((p) => p.pickup?.finalKg !== undefined && p.pickup.measured !== false)
+      const kgOf = (list: StoredPost[]) => list.reduce((s, p) => s + (p.pickup?.finalKg ?? p.pickup?.kg ?? p.kg), 0)
+      const co2Sum = (list: StoredPost[]) => roundKg(list.reduce((s, p) => s + (p.pickup?.finalCo2 ?? co2Of(p.material, p.pickup?.kg ?? p.kg)), 0))
+      const by = (m: Material) => roundKg(kgOf(completed.filter((p) => p.material === m)))
+      const week = [0, 1, 2, 3, 4, 5].map((i) => roundKg(kgOf(completed.filter((p) => weeksAgo(p.pickup!.completedAt!) === 5 - i))))
       return {
-        co2: round1(co2),
-        items: recycled.length,
-        kg: round1(kgOf(recycled)),
-        points: recycled.length * 12,
-        confirmed: recycled.length > 0 && recycled.length === completed.length,
-        confirmedCo2: round1(co2),
+        co2: co2Sum(completed),
+        items: completed.length,
+        kg: roundKg(kgOf(completed)),
+        points: completed.length * 12,
+        confirmed: completed.length > 0 && weighed.length === completed.length,
+        confirmedCo2: co2Sum(weighed),
         weekly: week,
         byMaterial: { cardboard: by('cardboard'), pet: by('pet'), paper: by('paper'), alu: by('alu') },
       }

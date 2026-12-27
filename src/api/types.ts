@@ -67,7 +67,7 @@ export interface Api {
   cancelPickup(role: Role, postId: string): Promise<unknown>
   completePickup(role: Role, postId: string, body: { kg: number; scaleUsed: boolean; sorted: Sorted; photos?: string[] }): Promise<unknown>
   thank(role: Role, postId: string, tag: ThanksTag): Promise<unknown>
-  dropoff(role: Role, body: { scaleKg: number; postIds: string[]; receipt?: string }): Promise<unknown>
+  dropoff(role: Role, body: { /** left out when nothing was weighed */ scaleKg?: number; postIds: string[]; receipt?: string }): Promise<unknown>
   impact(role: Role): Promise<Impact>
   sendToReviewer(body: { confidence: number; photo: string | null }): Promise<unknown>
   reviews(): Promise<ReviewQueue>
