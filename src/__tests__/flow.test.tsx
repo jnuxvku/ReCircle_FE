@@ -1,8 +1,9 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
-import { api } from '../api'
+import { api, type ClassifyResult, type Guess } from '../api'
+import type { Cat } from '../data'
 import { today } from '../logic'
 
 // Leaflet needs a real layout engine; the map is covered by browser checks instead.
@@ -14,7 +15,10 @@ beforeEach(async () => {
   localStorage.clear()
   window.location.hash = '#/'
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 describe('app flow', () => {
   it('opens on an empty feed, and deletes only after a second tap', async () => {
@@ -68,6 +72,49 @@ describe('app flow', () => {
     await user.click(screen.getByText('Confirm'))
     expect(await screen.findByRole('heading', { name: 'Leftover food or drink' })).toBeTruthy()
     expect(screen.queryByText('94%')).toBeNull()
+  })
+
+  const guess = (cat: Cat, confidence: number, en: string, ko: string): Guess => ({ cat, material: 'other', kg: 0.03, confidence, names: { en, vi: en, ko } })
+  const snap = async (r: ClassifyResult) => {
+    vi.spyOn(api, 'classify').mockResolvedValue(r)
+    window.location.hash = '#/snap'
+    render(<App />)
+    await screen.findByRole('button', { name: 'Shutter' })
+    fireEvent.keyDown(window, { key: '1' })
+  }
+
+  it('names the item in the chosen language, and the weight follows the count', async () => {
+    localStorage.setItem('recircle.lang', 'ko')
+    const user = userEvent.setup()
+    await snap({ status: 'ok', cat: 'recyclable', material: 'pet', kg: 0.03, confidence: 88, names: { en: 'Drink bottle', vi: 'Chai nước uống', ko: '음료수병' } })
+    expect(await screen.findByRole('heading', { name: '음료수병' })).toBeTruthy()
+    await user.click(screen.getByText('다음: 게시글 쓰기'))
+    expect(((await screen.findByLabelText('제목')) as HTMLInputElement).value).toBe('음료수병')
+    const [qty, kg] = ['수량', '무게'].map((x) => screen.getByLabelText(new RegExp(x)) as HTMLInputElement)
+    await user.clear(qty)
+    await user.type(qty, '12')
+    expect(kg.value).toBe('0.36')
+    await user.clear(kg)
+    await user.type(kg, '1')
+    await user.type(qty, '0')
+    expect(kg.value).toBe('1')
+  })
+
+  it("offers the AI's own guesses when it is unsure, and stops at a hazardous answer", async () => {
+    const user = userEvent.setup()
+    await snap({ status: 'unsure', confidence: 41, guesses: [guess('other', 41, 'Sticky tape', '테이프'), guess('hazard', 30, 'Batteries', '건전지')] })
+    expect(await screen.findByText('AI is only 41% sure')).toBeTruthy()
+    expect(screen.queryByText('Clean plastic cup')).toBeNull()
+    await user.click(screen.getByText('Batteries'))
+    await user.click(screen.getByText('Confirm'))
+    expect(await screen.findByText('Not for collector pickup')).toBeTruthy()
+    expect(screen.queryByText('91%')).toBeNull()
+    await user.click(screen.getByText('This result is wrong'))
+    const again = await screen.findByText('Sticky tape')
+    expect(screen.queryByText('Batteries')).toBeNull()
+    await user.click(again)
+    await user.click(screen.getByText('Confirm'))
+    expect(await screen.findByRole('heading', { name: 'Sticky tape' })).toBeTruthy()
   })
 
   it('keeps the decimal point in the scale weight', async () => {

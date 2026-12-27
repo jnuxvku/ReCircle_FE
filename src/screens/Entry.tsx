@@ -6,10 +6,10 @@ import { LiveMap, toLatLng } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
 import { useCamera } from '../useCamera'
-import { useI18n } from '../i18n'
+import { useI18n, type Lang } from '../i18n'
 import { useData, useStore, type Draft } from '../store'
 import { agoText, distText, fileToDataUrl, materialFor, materialText, postTitle } from '../helpers'
-import { api, type ClassifyHint } from '../api'
+import { api, type ClassifyHint, type Guess, type Names } from '../api'
 import { WINDOWS, co2Of, round1, type Cat, type Material, type Post, type Role } from '../data'
 import { cleanDecimal } from '../logic'
 import type { Key } from '../i18n/en'
@@ -194,10 +194,10 @@ export function Snap() {
     try {
       const r = await api.classify(photo, hint)
       if (r.status === 'ok' && r.cat !== 'hazard') {
-        startDraft({ cat: r.cat, aiMaterial: r.material, material: r.material, kg: r.kg, qty: r.qty ?? 1, confidence: r.confidence, itemKey: r.itemKey, item: r.item })
+        startDraft({ cat: r.cat, aiMaterial: r.material, material: r.material, kg: r.kg, qty: r.qty ?? 1, confidence: r.confidence, itemKey: r.itemKey, item: r.item, names: r.names })
         nav('/result')
-      } else if (r.status === 'unsure') nav('/unsure', { state: { confidence: r.confidence } })
-      else nav('/not-for-pickup')
+      } else if (r.status === 'unsure') nav('/unsure', { state: { confidence: r.confidence, guesses: r.guesses } })
+      else nav('/not-for-pickup', { state: { confidence: r.confidence, names: r.names, guesses: r.guesses } })
     } catch (e) {
       showError(e)
       setBusy(false)
@@ -267,12 +267,12 @@ const TIPS: Record<Material, Key[]> = {
   food: ['guide.i3s'],
   other: ['result.tipEmpty', 'result.tipDry'],
 }
-const itemText = (d: Draft, t: (k: Key) => string) => (d.itemKey ? t(d.itemKey) : (d.item ?? ''))
+const itemText = (d: Draft, t: (k: Key) => string, lang: Lang) => (d.itemKey ? t(d.itemKey) : (d.names?.[lang] ?? d.item ?? ''))
 const withCat = (d: Draft, cat: Cat) => ({ cat, material: materialFor(cat, d.aiMaterial) })
 
 /* 04 AI result · editable */
 export function AIResult({ dim = false }: { dim?: boolean }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { draft, setDraft, photo } = useStore()
   const cats: Cat[] = ['recyclable', 'food', 'other']
@@ -290,13 +290,14 @@ export function AIResult({ dim = false }: { dim?: boolean }) {
       <div className="cols">
         <div className="col">
           <div className="photo">
-            <span className="ai-tag"><ScanIcon size={12} /> {t(draft.confidence === null ? 'result.byYou' : 'result.byAi')}</span>
+            {!dim && <span className="ai-tag"><ScanIcon size={12} /> {t(draft.confidence === null ? 'result.byYou' : 'result.byAi')}</span>}
             {photo ? <img className="photo-img" src={photo} alt="" /> : <MaterialIcon material={draft.material} size={64} />}
           </div>
         </div>
-        <div className="col">
+        {/* Behind the question there is no answer to show yet */}
+        {!dim && <div className="col">
           <small className="muted">{t('result.weThink')}</small>
-          <h2 className="res-title">{itemText(draft, t)}</h2>
+          <h2 className="res-title">{itemText(draft, t, lang) || t('unsure.noneSub')}</h2>
           <div className="row gap"><CatBadge cat={draft.cat} /><small className="muted">{t('result.material', { m: materialText(draft.material, t) })}</small></div>
           {draft.confidence !== null && (
             <div className="conf">
@@ -321,39 +322,48 @@ export function AIResult({ dim = false }: { dim?: boolean }) {
             <div className="stat"><small className="muted">{t('result.estWeight')}</small><b>≈ {draft.kg} kg</b></div>
             <div className="stat"><small className="muted">{t('result.co2')}</small><b>{co2 ? `≈ ${co2} kg` : '—'}</b></div>
           </div>
-        </div>
+        </div>}
       </div>
     </Screen>
   )
 }
 
+/** What the photo screen passes to the two screens below. Empty for a sample result */
+type AiState = { confidence?: number; names?: Names; guesses?: Guess[] }
+
 /* 05 AI unsure · follow-up */
 export function AIUnsure() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { startDraft, photo, showError } = useStore()
-  const confidence = (useLocation().state as { confidence?: number } | null)?.confidence ?? 52
+  const { confidence, guesses } = (useLocation().state ?? {}) as AiState
   const [pick, setPick] = useState(0)
   const { text, show } = useToast()
-  const opts: { t: 'unsure.o1' | 'unsure.o2' | 'unsure.o3'; s: 'unsure.o1s' | 'unsure.o2s' | 'unsure.o3s'; cat: Cat; material: Material; item: Key }[] = [
-    { t: 'unsure.o1', s: 'unsure.o1s', cat: 'recyclable', material: 'other', item: 'unsure.o1' },
-    { t: 'unsure.o2', s: 'unsure.o2s', cat: 'other', material: 'other', item: 'unsure.o2' },
-    { t: 'unsure.o3', s: 'unsure.o3s', cat: 'food', material: 'food', item: 'unsure.o3item' },
-  ]
+  const opts: { title: string; sub?: string; cat: Cat; material: Material; kg: number; item?: Key; names?: Names }[] = guesses
+    ? [
+        ...guesses.map((g) => ({ ...g, title: g.names[lang] })),
+        // Named by the user on the next screens
+        { title: t('unsure.none'), sub: t('unsure.noneSub'), cat: 'other', material: 'other', kg: 0.1 },
+      ]
+    : [
+        { title: t('unsure.o1'), sub: t('unsure.o1s'), cat: 'recyclable', material: 'other', kg: 0.1, item: 'unsure.o1' },
+        { title: t('unsure.o2'), sub: t('unsure.o2s'), cat: 'other', material: 'other', kg: 0.1, item: 'unsure.o2' },
+        { title: t('unsure.o3'), sub: t('unsure.o3s'), cat: 'food', material: 'food', kg: 0.1, item: 'unsure.o3item' },
+      ]
   return (
     <>
       <AIResult dim />
       <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={t('unsure.title')}>
         <div className="sheet">
           <span className="grab" />
-          <span className="pill-warn">{t('unsure.pill', { n: confidence })}</span>
+          {(confidence || !guesses) && <span className="pill-warn">{t('unsure.pill', { n: confidence ?? 52 })}</span>}
           <h2>{t('unsure.title')}</h2>
           <p className="muted">{t('unsure.sub')}</p>
           <div className="stack">
             {opts.map((o, i) => (
-              <button key={o.t} type="button" className={`opt${pick === i ? ' on' : ''}`} onClick={() => setPick(i)} aria-pressed={pick === i}>
+              <button key={o.title} type="button" className={`opt${pick === i ? ' on' : ''}`} onClick={() => setPick(i)} aria-pressed={pick === i}>
                 <span className="radio" />
-                <span className="opt-tx"><b>{t(o.t)}</b><small className="muted">{t(o.s)}</small></span>
+                <span className="opt-tx"><b>{o.title}</b>{o.sub && <small className="muted">{o.sub}</small>}</span>
                 <CatBadge cat={o.cat} />
               </button>
             ))}
@@ -361,7 +371,8 @@ export function AIUnsure() {
           <Btn
             onClick={() => {
               const o = opts[pick]
-              startDraft({ cat: o.cat, aiMaterial: o.material, material: o.material, kg: 0.1, qty: 1, confidence: null, itemKey: o.item })
+              if (o.cat === 'hazard') return nav('/not-for-pickup', { state: { names: o.names, guesses } })
+              startDraft({ cat: o.cat, aiMaterial: o.material, material: o.material, kg: o.kg, qty: 1, confidence: null, itemKey: o.item, names: o.names })
               nav('/result')
             }}
           >
@@ -370,7 +381,7 @@ export function AIUnsure() {
           <Btn
             variant="text"
             onClick={() => {
-              api.sendToReviewer({ confidence, photo }).then(() => {
+              api.sendToReviewer({ confidence: confidence ?? guesses?.[0]?.confidence ?? 52, photo }).then(() => {
                 show(t('unsure.sent'))
                 window.setTimeout(() => nav('/home'), 1400)
               }, showError)
@@ -387,8 +398,10 @@ export function AIUnsure() {
 
 /* 18 AI result · Not for pickup */
 export function NotForPickup() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
+  const { photo } = useStore()
+  const { confidence, names, guesses } = (useLocation().state ?? {}) as AiState
   return (
     <Screen
       tabs={false}
@@ -398,18 +411,18 @@ export function NotForPickup() {
       footer={
         <>
           <Btn onClick={() => nav('/map?dropoff=1')}>{t('hazard.showMap')}</Btn>
-          <Btn variant="text" onClick={() => nav('/unsure')}>{t('hazard.wrong')}</Btn>
+          <Btn variant="text" onClick={() => nav('/unsure', { state: { guesses: guesses?.filter((g) => g.names.en !== names?.en) } })}>{t('hazard.wrong')}</Btn>
         </>
       }
     >
       <div className="cols">
         <div className="col">
-          <div className="photo"><Zap size={64} strokeWidth={1.4} /></div>
+          <div className="photo">{names && photo ? <img className="photo-img" src={photo} alt="" /> : <Zap size={64} strokeWidth={1.4} />}</div>
         </div>
         <div className="col">
           <small className="muted">{t('result.weThink')}</small>
-          <h2 className="res-title">{t('hazard.item')}</h2>
-          <div className="row gap"><CatBadge cat="other" /><CatBadge cat="hazard" /><small className="muted">91% </small></div>
+          <h2 className="res-title">{names?.[lang] ?? t('hazard.item')}</h2>
+          <div className="row gap"><CatBadge cat="other" /><CatBadge cat="hazard" />{(confidence || !names) && <small className="muted">{confidence ?? 91}%</small>}</div>
           <div className="alert">
             <b>{t('hazard.title')}</b>
             <p>{t('hazard.body')}</p>
@@ -428,15 +441,16 @@ export function NotForPickup() {
 
 /* 06 Write a post */
 export function WritePost() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { draft, setDraft, startDraft, act, busy, photo, setPhoto } = useStore()
   const [photos, setPhotos] = useState<string[]>(() => (photo ? [photo] : []))
   const cycle: Cat[] = ['recyclable', 'food', 'other']
-  const [title, setTitle] = useState(draft.itemKey === 'result.item' ? t('post.p1.title') : itemText(draft, t))
+  const [title, setTitle] = useState(draft.itemKey === 'result.item' ? t('post.p1.title') : itemText(draft, t, lang))
   const [door, setDoor] = useState(true)
   const [qty, setQty] = useState(String(draft.qty))
   const [kg, setKg] = useState(String(draft.kg))
+  const [kgTyped, setKgTyped] = useState(false)
   const [win, setWin] = useState(0)
   const [spot, setSpot] = useState<Spot | null>(null)
   const valid = spot !== null && title.trim() !== '' && Number(qty) >= 1 && Number(kg) >= 0.01
@@ -482,11 +496,19 @@ export function WritePost() {
           <div className="grid2">
             <label className="field">
               <span>{t('write.fQty')}</span>
-              <input inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, '').slice(0, 4))} />
+              <input inputMode="numeric" value={qty} onChange={(e) => {
+                const n = e.target.value.replace(/\D/g, '').slice(0, 4)
+                setQty(n)
+                // The weight follows the count until the user types a weight
+                if (!kgTyped && Number(n) >= 1) setKg(String(Math.round((draft.kg / draft.qty) * Number(n) * 1000) / 1000))
+              }} />
             </label>
             <label className="field">
               <span>{t('write.fWeight')}</span>
-              <input inputMode="decimal" value={kg} onChange={(e) => setKg(cleanDecimal(e.target.value))} />
+              <input inputMode="decimal" value={kg} onChange={(e) => {
+                setKgTyped(true)
+                setKg(cleanDecimal(e.target.value))
+              }} />
             </label>
           </div>
         </div>

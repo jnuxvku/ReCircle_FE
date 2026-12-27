@@ -3,10 +3,14 @@ import type { Lang } from '../i18n'
 import type { Cat, Impact, Material, PickupWithPost, Post, Role, Sorted, ThanksTag } from '../data'
 
 export type ClassifyHint = 'ok' | 'unsure' | 'rejected'
+export type Names = Record<Lang, string>
+/** One thing the photo may show. `kg` is what one of them typically weighs */
+export type Guess = { cat: Cat; material: Material; kg: number; confidence: number; names: Names }
+/** `names` and `guesses` (most likely first) come with real results, `itemKey` with sample ones */
 export type ClassifyResult =
-  | { status: 'ok'; cat: Cat; material: Material; kg: number; qty?: number; confidence: number; itemKey?: Key; item?: string }
-  | { status: 'unsure'; confidence: number }
-  | { status: 'rejected'; reason: 'hazard' | 'not-recyclable' }
+  | { status: 'ok'; cat: Cat; material: Material; kg: number; qty?: number; confidence: number; itemKey?: Key; item?: string; names?: Names; guesses?: Guess[] }
+  | { status: 'unsure'; confidence: number; guesses?: Guess[] }
+  | { status: 'rejected'; reason: 'hazard' | 'not-recyclable'; confidence?: number; names?: Names; guesses?: Guess[] }
 
 export type NewPost = {
   title: string
