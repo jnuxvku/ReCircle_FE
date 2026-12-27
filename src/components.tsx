@@ -19,10 +19,12 @@ import {
   Sprout,
   Trash2,
   Truck,
+  User,
   X,
 } from 'lucide-react'
 import { LANGS, useI18n } from './i18n'
 import { useStore } from './store'
+import { initials } from './nickname'
 import type { Key } from './i18n/en'
 import type { Cat, Material, Post } from './data'
 
@@ -201,7 +203,7 @@ export function TabBar() {
 
 export function TopNav() {
   const { t } = useI18n()
-  const { role } = useStore()
+  const { role, data } = useStore()
   const nav = useNavigate()
   const link = (to: string, label: string) => (
     <NavLink to={to} className={({ isActive }) => `tn-link${isActive ? ' on' : ''}`}>
@@ -227,7 +229,7 @@ export function TopNav() {
       <LangSwitch compact />
       <button type="button" className="icon-btn" aria-label="Notifications" onClick={() => nav('/notifications')}><Bell size={20} /></button>
       <button type="button" className="btn btn-primary tn-share" onClick={() => nav('/snap')}>{t('nav.share')}</button>
-      <span className="avatar">IS</span>
+      <button type="button" className="avatar" aria-label={t('account.title')} onClick={() => nav('/account')}>{data ? initials(data.name) : <User size={16} />}</button>
     </header>
   )
 }

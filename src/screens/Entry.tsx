@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Check, ChevronDown, CupSoda, Heart, Image as ImageIcon, Recycle, Search, Truck, Zap, Package, ShieldCheck } from 'lucide-react'
+import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Recycle, Search, Truck, Zap, Package, ShieldCheck } from 'lucide-react'
 import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, pinHtml, useToast } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
@@ -118,7 +118,8 @@ export function PostRow({ post, onClick, active }: { post: Post; onClick: () => 
 export function Home() {
   const { t } = useI18n()
   const nav = useNavigate()
-  const { feed } = useData()
+  const { feed, mine } = useData()
+  const requests = mine.filter((p) => p.pickup?.status === 'waiting').length
   const [filter, setFilter] = useState<'all' | Cat | 'near'>('all')
   const [focus, setFocus] = useState<string | null>(null)
   const list = feed.filter((p) => (filter === 'all' ? true : filter === 'near' ? p.distM <= 1000 : p.cat === filter))
@@ -138,6 +139,13 @@ export function Home() {
     >
       <div className="home-grid">
         <section className="home-list">
+          {requests > 0 && (
+            <button type="button" className="banner-mint big request" onClick={() => nav('/pickups')}>
+              <Bell size={16} />
+              <span className="grow"><b>{t('home.requests', { n: requests })}</b><small className="block">{t('home.requestsSub')}</small></span>
+              <ChevronRight size={16} />
+            </button>
+          )}
           <div className="chips">
             <Chip active={filter === 'all'} onClick={() => setFilter('all')}>{t('home.all')}</Chip>
             <Chip active={filter === 'recyclable'} onClick={() => setFilter('recyclable')}>{t('cat.recyclable')}</Chip>
@@ -458,6 +466,7 @@ export function WritePost() {
           <PhotoPicker photos={photos} onChange={setPhotos}>
             <span className="ph ai"><span className="ai-mini">AI</span><MaterialIcon material={draft.material} size={22} /></span>
           </PhotoPicker>
+          <p className="note"><ShieldCheck size={14} /> {t('write.photoHint')}</p>
           <label className="field">
             <span>{t('write.fTitle')}</span>
             <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />

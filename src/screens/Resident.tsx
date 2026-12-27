@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Bell, Camera, Check, Leaf, Recycle, Search, Truck, User, Home as HomeIcon } from 'lucide-react'
+import { Bell, Camera, Check, Copy, Leaf, Recycle, Search, ShieldCheck, Truck, User, Home as HomeIcon } from 'lucide-react'
 import { Btn, CatBadge, Chip, MaterialIcon, Screen, Toast, useToast } from '../components'
 import { useI18n } from '../i18n'
+import { MAX_NAME, initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, postTitle } from '../helpers'
 import { api, type GuideItem, type ReviewQueue } from '../api'
-import { WINDOWS, co2Of, round1, type Cat, type Pickup, type Status } from '../data'
+import { WINDOWS, co2Of, round1, type Cat, type Pickup, type Post, type Status } from '../data'
 import { clock } from '../logic'
 import type { Key } from '../i18n/en'
 
@@ -18,7 +19,7 @@ export function Notifications() {
   if (impact.confirmedCo2 > 0) list.push({ id: 'confirmed', icon: 'leaf', text: t('notif.confirmed', { co2: impact.confirmedCo2 }) })
   mine
     .filter((p) => p.status === 'reserved' && p.pickup)
-    .forEach((p) => list.push({ id: p.id, icon: 'bell', text: t('notif.reserved', { name: p.pickup!.collector, t: `${dayText(p.pickup!.date, t)} ${p.pickup!.time}` }) }))
+    .forEach((p) => list.push({ id: p.id, icon: 'bell', text: t(p.pickup!.status === 'waiting' ? 'notif.request' : 'notif.reserved', { name: p.pickup!.collector, t: `${dayText(p.pickup!.date, t)} ${p.pickup!.time}` }) }))
   pickups
     .filter((p) => p.status === 'confirmed')
     .forEach((p) => list.push({ id: p.postId, icon: 'truck', text: t('notif.pickup', { t: `${dayText(p.date, t)} ${p.time}` }) }))
@@ -53,11 +54,13 @@ export function MyShares() {
   const { act, busy } = useStore()
   const { mine } = useData()
   const [tab, setTab] = useState<'active' | 'done'>('active')
-  const active = mine.filter((p) => p.status === 'posted' || p.status === 'reserved')
+  const waiting = (p: Post) => p.pickup?.status === 'waiting'
+  // requests that need an answer come first
+  const active = mine.filter((p) => p.status === 'posted' || p.status === 'reserved').sort((a, b) => Number(waiting(b)) - Number(waiting(a)))
   const done = mine.filter((p) => !(p.status === 'posted' || p.status === 'reserved'))
   const when = (k: Pickup) => `${dayText(k.date, t)} ${k.time}`
   const nextSlot = (slots: string[], time: string) => slots[(slots.indexOf(time) + 1) % slots.length]
-  const reservedOne = mine.find((p) => p.status === 'reserved')
+  const reservedOne = active.find((p) => p.status === 'reserved')
   const list = tab === 'active' ? active : done
   return (
     <Screen
@@ -100,7 +103,7 @@ export function MyShares() {
             {p.status === 'reserved' && p.pickup && (
               <>
                 <div className="collector">
-                  <span className="avatar">{p.pickup.collector.split(' ').map((w) => w[0]).join('')}</span>
+                  <span className="avatar">{initials(p.pickup.collector)}</span>
                   <span><b>{p.pickup.collector}</b><small className="muted block">{p.pickup.collectorPickups > 0 ? t('shares.collectorMeta', { when: when(p.pickup), n: p.pickup.collectorPickups }) : t('shares.collectorNew', { when: when(p.pickup) })}</small></span>
                 </div>
                 {p.pickup.message && <p className="msg">“{p.pickup.message}”</p>}
@@ -195,10 +198,8 @@ export function PickedUp() {
 export function Impact() {
   const { t } = useI18n()
   const nav = useNavigate()
-  const { role, setRole, clearAll, addSamples, busy } = useStore()
-  const { impact } = useData()
-  const [asking, setAsking] = useState(false)
-  const { text, show } = useToast()
+  const { role, setRole } = useStore()
+  const { impact, name } = useData()
   const weekly = impact.weekly
   const maxW = Math.max(1, ...weekly)
   const mats = (['cardboard', 'pet', 'paper', 'alu'] as const).map((m) => ({ key: `impact.${m}` as Key, kg: impact.byMaterial[m] }))
@@ -254,21 +255,72 @@ export function Impact() {
                 <button type="button" className={role === 'collector' ? 'on' : ''} onClick={() => setRole('collector')}><Truck size={13} /> {t('role.collector')}</button>
               </div>
             </div>
+            <button type="button" className="link" onClick={() => nav('/account')}>{t('account.title')} · {name}</button>
             <button type="button" className="link" onClick={() => nav('/admin')}>{t('impact.admin')}</button>
-            <button type="button" className="link" disabled={busy} onClick={() => void addSamples().then((ok) => ok && show(t('demo.added')))}>{t('demo.addSamples')}</button>
-            {asking ? (
-              <div className="row between">
-                <small>{t('demo.sure')}</small>
-                <span className="row gap">
-                  <button type="button" className="link" onClick={() => setAsking(false)}>{t('demo.keep')}</button>
-                  <button type="button" className="link warn" onClick={clearAll}>{t('demo.delete')}</button>
-                </span>
-              </div>
-            ) : (
-              <button type="button" className="link" onClick={() => setAsking(true)}>{t('demo.clearAll')}</button>
-            )}
           </div>
         </div>
+      </div>
+    </Screen>
+  )
+}
+
+/* My account: a nickname and a recovery code, nothing personal */
+export function Account() {
+  const { t } = useI18n()
+  const { role, act, busy, reload, showError } = useStore()
+  const { name } = useData()
+  const { text, show } = useToast()
+  const [draft, setDraft] = useState(name)
+  const [typed, setTyped] = useState('')
+  const [code, setCode] = useState(() => api.recoveryCode())
+  useEffect(() => setDraft(name), [name])
+  const next = draft.trim()
+  return (
+    <Screen back title={t('account.title')} tabs={false}>
+      <div className="cols">
+        <div className="col">
+          <div className="giver">
+            <span className="avatar">{initials(name)}</span>
+            <span><b>{name}</b><small className="muted block">{t(`role.${role}`)}</small></span>
+          </div>
+          <label className="field">
+            <span>{t('account.nickname')}</span>
+            <input value={draft} maxLength={MAX_NAME} onChange={(e) => setDraft(e.target.value)} />
+          </label>
+          <p className="note"><ShieldCheck size={14} /> {t('account.private')}</p>
+          <Btn disabled={busy || !next || next === name} onClick={() => void act(role, () => api.rename(role, next)).then((ok) => ok && show(t('account.saved')))}>{t('common.save')}</Btn>
+        </div>
+        {code && (
+          <div className="col">
+            <div className="card">
+              <b>{t('account.code')}</b>
+              <small className="muted">{t('account.codeSub')}</small>
+              <output className="code">{code}</output>
+              <Btn variant="ghost" onClick={() => void navigator.clipboard?.writeText(code).then(() => show(t('account.copied')), () => {})}><Copy size={16} /> {t('account.copy')}</Btn>
+            </div>
+            <div className="card">
+              <label className="field">
+                <span>{t('account.restore')}</span>
+                <input value={typed} placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} />
+              </label>
+              <small className="muted">{t('account.restoreSub')}</small>
+              <Btn
+                variant="outline"
+                disabled={!typed.trim()}
+                onClick={() =>
+                  void api.restore(typed).then(() => {
+                    setTyped('')
+                    setCode(api.recoveryCode())
+                    reload()
+                    show(t('account.restored'))
+                  }, showError)
+                }
+              >
+                {t('account.restoreBtn')}
+              </Btn>
+            </div>
+          </div>
+        )}
       </div>
       <Toast text={text} />
     </Screen>
@@ -279,19 +331,49 @@ export function Impact() {
 export function Admin() {
   const { t } = useI18n()
   const { text, show } = useToast()
-  const { showError } = useStore()
+  const { showError, clearAll, addSamples, busy } = useStore()
+  const [asking, setAsking] = useState(false)
+  const [locked, setLocked] = useState(() => api.adminLocked())
+  const [password, setPassword] = useState('')
   const [tab, setTab] = useState<'low' | 'user' | 'all'>('low')
   const [queue, setQueue] = useState<ReviewQueue | null>(null)
   const [labels, setLabels] = useState<Record<string, Cat>>({})
+  const load = useCallback(
+    () =>
+      api.reviews().then(setQueue, (e: unknown) => {
+        showError(e)
+        setLocked(api.adminLocked()) // the password was changed on the server
+      }),
+    [showError],
+  )
   useEffect(() => {
-    api.reviews().then(setQueue, showError)
-  }, [showError])
+    if (!locked) void load()
+  }, [locked, load])
   const decide = (id: string, body: { correct: boolean; label?: Cat }, done: Key) =>
     api.decideReview(id, body).then((q) => {
       setQueue(q)
       show(t(done))
     }, showError)
   const visible = (queue?.items ?? []).filter((c) => (tab === 'low' ? c.confidence < 70 : tab === 'user' ? c.answered : true))
+  if (locked)
+    return (
+      <Screen back title={t('admin.lockTitle')} tabs={false}>
+        <form
+          className="stack narrow"
+          onSubmit={(e) => {
+            e.preventDefault()
+            api.unlockAdmin(password).then(() => setLocked(false), showError)
+          }}
+        >
+          <p className="muted">{t('admin.lockBody')}</p>
+          <label className="field">
+            <span>{t('admin.password')}</span>
+            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <button type="submit" className="btn btn-primary" disabled={!password}>{t('admin.open')}</button>
+        </form>
+      </Screen>
+    )
   return (
     <Screen back title={t('admin.title')} tabs={false}>
       <div className="grid3">
@@ -336,6 +418,24 @@ export function Admin() {
             </article>
           )
         })}
+      </div>
+      <div className="demo-tools">
+        <button type="button" className="link" disabled={busy} onClick={() => void addSamples().then((ok) => {
+            if (!ok) return
+            show(t('demo.added'))
+            void load()
+          })}>{t('demo.addSamples')}</button>
+        {asking ? (
+          <div className="row between">
+            <small>{t('demo.sure')}</small>
+            <span className="row gap">
+              <button type="button" className="link" onClick={() => setAsking(false)}>{t('demo.keep')}</button>
+              <button type="button" className="link warn" onClick={clearAll}>{t('demo.delete')}</button>
+            </span>
+          </div>
+        ) : (
+          <button type="button" className="link" onClick={() => setAsking(true)}>{t('demo.clearAll')}</button>
+        )}
       </div>
       <Toast text={text} />
     </Screen>

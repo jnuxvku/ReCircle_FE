@@ -1,10 +1,11 @@
+import { useEffect } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Btn, Screen, Toast } from './components'
 import { I18nProvider, useI18n } from './i18n'
 import { StoreProvider, useStore } from './store'
 import { AIResult, AIUnsure, Home, NotForPickup, Onboarding, Snap, WritePost } from './screens/Entry'
 import { CollectorPickups, CompletePickup, DropOff, MapScreen, PostDetail, Reserve, RouteScreen } from './screens/Collector'
-import { Admin, Guide, Impact, MyShares, Notifications, PickedUp } from './screens/Resident'
+import { Account, Admin, Guide, Impact, MyShares, Notifications, PickedUp } from './screens/Resident'
 
 function Pickups() {
   const { role } = useStore()
@@ -13,8 +14,9 @@ function Pickups() {
 
 /** Shows loading or a retry button until the first load is done. */
 function NeedsData() {
-  const { data, loadError, waking, reload } = useStore()
+  const { data, loadError, waking, reload, start } = useStore()
   const { t } = useI18n()
+  useEffect(start, [start])
   if (data) return <Outlet />
   return (
     <Screen title="">
@@ -55,6 +57,7 @@ export default function App() {
               <Route path="/picked-up/:id" element={<PickedUp />} />
               <Route path="/dropoff" element={<DropOff />} />
               <Route path="/impact" element={<Impact />} />
+              <Route path="/account" element={<Account />} />
               <Route path="/notifications" element={<Notifications />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

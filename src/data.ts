@@ -41,7 +41,7 @@ export type Pickup = {
   /** YYYY-MM-DD, Da Nang time */
   date: string
   time: string
-  /** waiting: a hand-over the giver still has to confirm */
+  /** waiting: the giver still has to accept, and the address is hidden until then */
   status: 'waiting' | 'confirmed' | 'completed'
   message?: string
   collector: string

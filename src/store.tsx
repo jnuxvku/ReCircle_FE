@@ -21,7 +21,7 @@ type ClassifiedOk = Extract<ClassifyResult, { status: 'ok' }>
 
 const DEFAULT_DRAFT: Draft = { cat: 'recyclable', aiMaterial: 'pet', material: 'pet', kg: 0.4, qty: 12, confidence: 94, itemKey: 'result.item' }
 
-type Data = { feed: Post[]; mine: Post[]; pickups: PickupWithPost[]; impact: Impact }
+type Data = { /** the nickname in the current role */ name: string; feed: Post[]; mine: Post[]; pickups: PickupWithPost[]; impact: Impact }
 
 type Store = {
   role: Role
@@ -33,6 +33,8 @@ type Store = {
   /** the first load is still trying to reach the server */
   waking: boolean
   reload: () => void
+  /** begins loading, for someone new: the first load is what creates the account */
+  start: () => void
   getPost: (id: string) => Post | undefined
   /**
    * Runs one change as a role, then reloads. Switches the app to that role.
@@ -65,6 +67,8 @@ type Store = {
 /** A free server sleeps when idle and needs a few minutes to wake, so the first load keeps trying. */
 const WAKE_MS = 5 * 60_000
 const RETRY_MS = 4_000
+/** There are no push messages, so an open app looks for requests and answers this often. */
+const REFRESH_MS = 30_000
 
 const Ctx = createContext<Store | null>(null)
 const ROLE_KEY = 'recircle.role'
@@ -80,6 +84,10 @@ function savedRole(): Role {
 function errorKey(e: unknown): Key {
   const code = e instanceof ApiError ? e.code : ''
   if (code === 'NETWORK') return 'error.network'
+  if (code === 'NO_ACCOUNT') return 'error.code'
+  if (code === 'ADMIN_ONLY') return 'error.admin'
+  if (code === 'ADMIN_OFF') return 'error.adminOff'
+  if (code === 'TOO_MANY_TRIES') return 'error.tries'
   if (code === 'MAP_UNAVAILABLE') return 'error.map'
   if (code === 'ALREADY_RESERVED') return 'error.reserved'
   if (code === 'INVALID_PHOTO' || code === 'PHOTO_TOO_LARGE') return 'error.photo'
@@ -91,6 +99,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<Role>(savedRole)
   const [loaded, setData] = useState<Data | null>(null)
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null)
+  const [started, setStarted] = useState(() => api.hasAccount())
   const [loadError, setLoadError] = useState(false)
   const [waking, setWaking] = useState(false)
   const hasData = useRef(false)
@@ -115,10 +124,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const giveUp = Date.now() + WAKE_MS
     setLoadError(false)
     while (n === latest.current) try {
-      const [feed, mine, pickups, impact] = await Promise.all([api.feed(as), api.myPosts(as), api.pickups(as), api.impact(as)])
+      const [me, feed, mine, pickups, impact] = await Promise.all([api.me(as), api.feed(as), api.myPosts(as), api.pickups(as), api.impact(as)])
       if (n !== latest.current) return // a newer load, maybe for the other role, has started
       hasData.current = true
-      setData({ feed, mine, pickups, impact })
+      setData({ name: me.name, feed, mine, pickups, impact })
       setLoadError(false)
       setWaking(false)
       return
@@ -135,12 +144,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    // someone who only opens the first screen gets no account, but the server can already wake up
+    if (!started) {
+      api.wake().catch(() => {})
+      return
+    }
     void load(role)
-    // what the other role did shows up when the user comes back to the app
-    const onFocus = () => void load(role)
-    window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
-  }, [load, role])
+    // what the other side did shows up while the app is open, and when the user comes back to it
+    const refresh = () => {
+      if (!acting.current && document.visibilityState === 'visible') void load(role)
+    }
+    const timer = window.setInterval(refresh, REFRESH_MS)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [load, role, started])
+
+  const start = useCallback(() => setStarted(true), [])
 
   const setRole = useCallback((r: Role) => {
     setRoleState(r)
@@ -242,6 +264,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     loadError,
     waking,
     reload: () => void load(role),
+    start,
     getPost,
     act,
     busy,

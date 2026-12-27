@@ -10,4 +10,6 @@ The full reference lives with the server: [ReCircle_BE `docs/API.md`](https://gi
 
 `local.ts` follows the server's rules. When a rule changes on the server, change it there too; `src/__tests__/local-api.test.ts` covers the shared rules.
 
-There is no login yet. The app sends the chosen role as `X-Role: resident` or `X-Role: collector`, and the server maps it to one shared demo account each.
+There is no sign-up. The first call that needs an account creates an anonymous one and keeps its key in `localStorage` (`recircle.key`). The key is also the recovery code on the account screen (`/account`). Each device has a resident and a collector under one key; `X-Role` picks one.
+
+The admin screen (`/admin`: AI review, sample posts, delete all) asks for the server's `ADMIN_PASSWORD` and keeps it until the tab closes. Data kept in the browser needs no password.

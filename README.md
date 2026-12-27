@@ -32,7 +32,7 @@ Team 2 (VOLT) project for the JNU-VKU CoLab Net-Zero hackathon.
 | Area | Status | Location |
 |---|---|---|
 | Frontend (web app) | Implemented | Repository root |
-| Backend (Spring Boot) | Implemented, demo accounts only | [ReCircle_BE](https://github.com/jnuxvku/ReCircle_BE) |
+| Backend (Spring Boot) | Implemented, anonymous accounts | [ReCircle_BE](https://github.com/jnuxvku/ReCircle_BE) |
 | AI classification model | Planned | |
 | Data (item rule table, factors) | Planned | |
 
@@ -67,7 +67,8 @@ npm test         # unit and flow tests (Vitest)
 | 09 | Reserve pickup | `/reserve/:id` |
 | 10 | Optimized route | `/route` |
 | 11 | My impact | `/impact` |
-| 12 | Admin AI review | `/admin` |
+| 12 | Admin AI review (password) | `/admin` |
+| – | My account: nickname, recovery code | `/account` |
 | 14 | Pickups tab (collector) | `/pickups` |
 | 15 | Complete pickup | `/pickup/:id/complete` |
 | 16 | Picked up (resident view) | `/picked-up/:id` |
