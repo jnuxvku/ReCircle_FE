@@ -1,7 +1,8 @@
 import type { PickupWithPost, Post, Role } from '../data'
 import { savedLang } from '../i18n'
 import { randomName } from '../nickname'
-import { ApiError, type Api, type ReviewQueue } from './types'
+import { publicPlaces } from './public-maps'
+import { ApiError, type Api, type Place, type ReviewQueue } from './types'
 
 const KEY = 'recircle.key'
 const ADMIN = 'recircle.admin'
@@ -141,7 +142,8 @@ export function httpApi(base: string): Api {
     reviews: async () => reviewPhotos(await call<ReviewQueue>('GET', '/admin/reviews', { admin: true })),
     decideReview: async (id, body) => reviewPhotos(await call<ReviewQueue>('POST', `/admin/reviews/${at(id)}`, { body, admin: true })),
     guide: (q, lang) => call('GET', `/guide/items?${new URLSearchParams({ q, lang })}`),
-    places: (q) => call('GET', `/places?${new URLSearchParams({ q })}`),
+    // From the phone first: Photon turns the hosted server away, and the server's other source knows few places
+    places: (q) => publicPlaces(q).catch(() => call<Place[]>('GET', `/places?${new URLSearchParams({ q })}`)),
     route: (points, optimize) => call('POST', '/route', { body: { points, optimize } }),
     reset: () => call('POST', '/demo/reset', { admin: true }),
     addSamples: () => call('POST', '/demo/samples', { role: 'resident', admin: true }),

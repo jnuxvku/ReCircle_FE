@@ -63,3 +63,20 @@ it('keeps the admin password only when it is right', async () => {
   await api.feed('resident')
   expect(calls.at(-1)?.headers).not.toHaveProperty('X-Admin-Password')
 })
+
+it('searches places from the phone, and asks the server only when that fails', async () => {
+  const asked: string[] = []
+  let photonUp = true
+  vi.stubGlobal('fetch', async (url: string) => {
+    asked.push(new URL(url).host)
+    if (url.includes('photon')) {
+      return photonUp ? Response.json({ features: [{ properties: { name: 'Cosmos', district: 'Ngũ Hành Sơn' }, geometry: { coordinates: [108.2466, 16.0481] } }] }) : new Response('', { status: 403 })
+    }
+    return Response.json(url.endsWith('/accounts') ? { key: 'K' } : [{ name: 'From the server', area: 'Đà Nẵng', lat: 16, lng: 108.2 }])
+  })
+  const api = httpApi('http://be')
+  expect((await api.places('Cosmos'))[0].name).toBe('Cosmos')
+  expect(asked).toEqual(['photon.komoot.io'])
+  photonUp = false
+  expect((await api.places('Cosmos'))[0].name).toBe('From the server')
+})
