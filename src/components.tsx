@@ -268,7 +268,7 @@ export function TopNav() {
   return (
     <header className="topnav">
       <button type="button" className="tn-logo" onClick={() => nav('/home')}>
-        <span className="logo-mark"><Mascot size={28} /></span>
+        <span className="logo-mark"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={32} height={32} /></span>
         <b>{t('app.name')}</b>
       </button>
       <nav className="tn-links">
