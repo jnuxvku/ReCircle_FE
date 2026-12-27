@@ -9,6 +9,7 @@ const vi: Dict = {
   'common.done': 'Xong',
   'common.confirm': 'Xác nhận',
   'common.cancel': 'Hủy',
+  'common.city': 'Đà Nẵng',
   'common.save': 'Lưu',
   'common.change': 'Đổi',
   'common.optional': 'Tùy chọn',

@@ -8,6 +8,7 @@ const ko: Dict = {
   'common.done': '완료',
   'common.confirm': '확인',
   'common.cancel': '취소',
+  'common.city': '다낭',
   'common.save': '저장',
   'common.change': '변경',
   'common.optional': '선택',

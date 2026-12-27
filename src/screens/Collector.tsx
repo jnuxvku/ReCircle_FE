@@ -197,7 +197,7 @@ export function PostDetail() {
       className="detail"
       footer={
         <div className="detail-foot">
-          <span><b className="green big">{t('common.free')}</b><small className="muted block">{t('detail.saves', { x: co2 })}</small></span>
+          <span><b className="green big">{t('common.free')}</b>{co2 > 0 && <small className="muted block">{t('detail.saves', { x: co2 })}</small>}</span>
           {p.owner === 'me' ? (
             <Btn variant="ghost" onClick={() => nav('/pickups')}>{t('detail.mine')}</Btn>
           ) : (
@@ -224,7 +224,7 @@ export function PostDetail() {
         <div className="col">
           <div className="giver">
             <span className="avatar">{initials(p.giver)}</span>
-            <span><b>{p.giver}</b><small className="muted block">{p.address ?? p.area}, Da Nang</small></span>
+            <span><b>{p.giver}</b><small className="muted block">{p.address ?? p.area}, {t('common.city')}</small></span>
             <span className="giver-r"><small className="green">{t('post.shares', { n: p.giverShares })}</small></span>
           </div>
           {p.owner === 'me' && p.address && <p className="note"><Lock size={14} /> {t('detail.onlyYou')}</p>}

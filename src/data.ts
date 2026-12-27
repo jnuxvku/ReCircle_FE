@@ -1,3 +1,4 @@
+import type { Lang } from './i18n'
 import type { Key } from './i18n/en'
 
 export type Role = 'resident' | 'collector'
@@ -12,6 +13,8 @@ export type Post = {
   id: string
   titleKey?: Key
   title?: string
+  /** the title in every language, when it is a name the AI gives */
+  titleNames?: Record<Lang, string>
   descKey?: Key
   desc?: string
   area: string
