@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Btn, Screen, Toast } from './components'
 import { I18nProvider, useI18n } from './i18n'
+import { Empty } from './Mascot'
 import { StoreProvider, useStore } from './store'
 import { AIResult, AIUnsure, Home, NotForPickup, Onboarding, Snap, WritePost } from './screens/Entry'
 import { CollectorPickups, CompletePickup, DropOff, MapScreen, PostDetail, Reserve, RouteScreen } from './screens/Collector'
@@ -20,7 +21,7 @@ function NeedsData() {
   if (data) return <Outlet />
   return (
     <Screen title="">
-      <p className="muted center pad" role="status">{t(loadError ? 'error.load' : waking ? 'common.waking' : 'common.loading')}</p>
+      <div role="status"><Empty state={loadError ? 'hazard' : waking ? 'empty' : 'default'}>{t(loadError ? 'error.load' : waking ? 'common.waking' : 'common.loading')}</Empty></div>
       {loadError && <Btn onClick={reload}>{t('error.retry')}</Btn>}
     </Screen>
   )

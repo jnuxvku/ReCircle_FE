@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bell, Camera, Check, Copy, Leaf, Recycle, Search, ShieldCheck, Truck, User, Home as HomeIcon } from 'lucide-react'
 import { Btn, CatBadge, Chip, MaterialIcon, RoleCards, Screen, Toast, useToast } from '../components'
+import { Empty, Mascot, catMascot } from '../Mascot'
 import { useI18n } from '../i18n'
 import { MAX_NAME, initials } from '../nickname'
 import { useData, useStore } from '../store'
@@ -16,7 +17,7 @@ import type { Key } from '../i18n/en'
 export function Notifications() {
   const { t } = useI18n()
   const { mine, pickups, impact } = useData()
-  const list: { id: string; icon: 'bell' | 'truck' | 'leaf'; text: string }[] = []
+  const list: { id: string; icon: 'bell' | 'truck' | 'leaf' | 'mascot'; text: string }[] = []
   if (impact.confirmedCo2 > 0) list.push({ id: 'confirmed', icon: 'leaf', text: t('notif.confirmed', { co2: impact.confirmedCo2 }) })
   mine
     .filter((p) => p.status === 'reserved' && p.pickup)
@@ -25,14 +26,14 @@ export function Notifications() {
     .filter((p) => p.status === 'confirmed')
     .forEach((p) => list.push({ id: p.postId, icon: 'truck', text: t('notif.pickup', { t: `${dayText(p.date, t)} ${p.time}` }) }))
   list.push({ id: 'tip', icon: 'bell', text: t('notif.tip') })
-  list.push({ id: 'welcome', icon: 'leaf', text: t('notif.welcome') })
+  list.push({ id: 'welcome', icon: 'mascot', text: t('notif.welcome') })
   return (
     <Screen back title={t('notif.title')}>
       <ul className="notif-list">
         {list.length === 0 && <li className="muted">{t('notif.empty')}</li>}
         {list.map((n) => (
           <li key={n.id}>
-            <span className="thumb xs">{n.icon === 'truck' ? <Truck size={16} /> : n.icon === 'leaf' ? <Leaf size={16} /> : <Bell size={16} />}</span>
+            <span className="thumb xs">{n.icon === 'mascot' ? <Mascot size={26} /> : n.icon === 'truck' ? <Truck size={16} /> : n.icon === 'leaf' ? <Leaf size={16} /> : <Bell size={16} />}</span>
             <span className="grow">{n.text}</span>
           </li>
         ))}
@@ -83,7 +84,7 @@ export function MyShares() {
         <button type="button" className={tab === 'done' ? 'on' : ''} onClick={() => setTab('done')}>{t('shares.done', { n: done.length })}</button>
       </div>
       <div className="stack cards">
-        {list.length === 0 && <p className="muted center pad">{t('shares.empty')}</p>}
+        {list.length === 0 && <Empty>{t('shares.empty')}</Empty>}
         {list.map((p) => (
           <article key={p.id} className="card share" onClick={() => (tab === 'done' ? nav(`/picked-up/${p.id}`) : undefined)}>
             <div className="row gap start">
@@ -186,7 +187,7 @@ export function PickedUp() {
       <div className="cols">
         <div className="col">
           {role === 'collector' && <p className="preview-tag">{t('picked.preview')}</p>}
-          <div className="big-check"><Check size={40} /></div>
+          <Mascot state="done" size={150} className="big-mascot" />
           <h2 className="center">{t('picked.title')}</h2>
           <p className="center muted">{t('picked.body', { name: k.collector, item: postTitle(p, t), t: when })}</p>
           <div className="grid2">
@@ -236,6 +237,7 @@ export function Impact() {
       <div className="cols">
         <div className="col">
           <section className="co2-card">
+            <span className="co2-mascot"><Mascot state={items > 0 ? 'done' : 'default'} size={68} /></span>
             <small><Leaf size={13} /> {t('impact.co2')}</small>
             <p className="co2-num">{grams ? Math.round(impact.co2 * 1000) : impact.co2.toFixed(1)}<span> {grams ? 'g' : 'kg'}</span></p>
             <small>{t('impact.calc')}</small>
@@ -405,7 +407,7 @@ export function Admin() {
         <button type="button" className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>{t('admin.tAll')}</button>
       </div>
       <div className="stack cards">
-        {queue && visible.length === 0 && <p className="muted center pad">{t('admin.empty')}</p>}
+        {queue && visible.length === 0 && <Empty state="done">{t('admin.empty')}</Empty>}
         {visible.map((c) => {
           const relabel = c.confidence < 70 && !c.answered
           const label = labels[c.id] ?? 'other'
@@ -483,8 +485,8 @@ export function Guide() {
       window.clearTimeout(timer)
     }
   }, [q, lang, showError])
-  const tile = (cls: string, label: Key, sub: Key) => (
-    <div className={`g-tile ${cls}`}><b>{t(label)}</b><small>{t(sub)}</small></div>
+  const tile = (cls: string, label: Key, sub: Key, cat: Cat) => (
+    <div className={`g-tile ${cls}`}><Mascot state={catMascot(cat)} size={64} /><b>{t(label)}</b><small>{t(sub)}</small></div>
   )
   return (
     <Screen back title={t('guide.title')} tabs={false} footer={<Btn onClick={() => nav('/map?dropoff=1')}>{t('guide.showMap')}</Btn>}>
@@ -492,9 +494,9 @@ export function Guide() {
         <div className="col">
           <div className="searchbar light"><Search size={18} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('guide.search')} aria-label={t('guide.search')} /><button type="button" className="icon-btn bare" onClick={() => nav('/snap')} aria-label="Camera"><Camera size={18} /></button></div>
           <div className="grid3">
-            {tile('rec', 'cat.recyclable', 'guide.recSub')}
-            {tile('food', 'cat.food', 'guide.foodSub')}
-            {tile('oth', 'cat.other', 'guide.otherSub')}
+            {tile('rec', 'cat.recyclable', 'guide.recSub', 'recyclable')}
+            {tile('food', 'cat.food', 'guide.foodSub', 'food')}
+            {tile('oth', 'cat.other', 'guide.otherSub', 'other')}
           </div>
           <p className="label">{t('guide.confusing')}</p>
           <div className="chips wrap">
@@ -506,7 +508,7 @@ export function Guide() {
         <div className="col">
           <div className="row between"><p className="label">{t('guide.common')}</p><small className="muted">{t('guide.commonNote')}</small></div>
           <ul className="common">
-            {items?.length === 0 && <li className="muted">{t('guide.noResult')}</li>}
+            {items?.length === 0 && <li><Empty>{t('guide.noResult')}</Empty></li>}
             {items?.map((c) => (
               <li key={c.id}>
                 <span className="thumb xs"><MaterialIcon material={c.material} size={16} /></span>
