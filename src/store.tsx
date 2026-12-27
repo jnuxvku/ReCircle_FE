@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ApiError, api, type ClassifyResult } from './api'
+import { ApiError, api, type ClassifyResult, type Names } from './api'
 import { ME, round1, type Impact, type PickupWithPost, type Post, type Role } from './data'
 import type { Key } from './i18n/en'
 import { distanceM, today } from './logic'
@@ -16,6 +16,7 @@ export type Draft = {
   confidence: number | null
   itemKey?: Key
   item?: string
+  names?: Names
 }
 type ClassifiedOk = Extract<ClassifyResult, { status: 'ok' }>
 

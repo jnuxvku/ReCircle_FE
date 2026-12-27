@@ -97,17 +97,19 @@ const en = {
   'unsure.o2s': 'Common for takeaway coffee',
   'unsure.o3': 'Still has food or drink inside',
   'unsure.o3s': 'Empty it first, or sort as food',
+  'unsure.none': 'None of these',
+  'unsure.noneSub': 'Name it yourself and pick the category',
   'unsure.reviewer': 'Not sure? Send to a reviewer',
   'unsure.sent': 'Sent to a reviewer. We will tell you the result.',
 
   // not for pickup
   'hazard.item': 'Used batteries (AA) × 6',
   'hazard.title': 'Not for collector pickup',
-  'hazard.body': "Batteries can leak toxic metals and start fires in trash trucks. Please don't put them in household waste.",
+  'hazard.body': "This can leak toxic substances or start fires in trash trucks. Please don't put it in household waste.",
   'hazard.how': 'How to dispose',
-  'hazard.s1': 'Tape over the metal ends',
-  'hazard.s2': 'Keep them in a dry box, away from heat',
-  'hazard.s3': 'Bring them to a battery drop-off point',
+  'hazard.s1': "Don't open or break it. Tape over battery ends",
+  'hazard.s2': 'Keep it in a dry box, away from heat',
+  'hazard.s3': 'Bring it to a hazardous waste drop-off point',
   'hazard.showMap': 'Show drop-off points on map',
   'hazard.wrong': 'This result is wrong',
 
