@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError, api, type ClassifyResult, type Names } from './api'
-import { ME, round1, type Impact, type PickupWithPost, type Post, type Role } from './data'
+import { ME, round1, type Impact, type Pickup, type PickupWithPost, type Post, type Role } from './data'
+import { useI18n } from './i18n'
 import type { Key } from './i18n/en'
 import { distanceM, today } from './logic'
 import { inArea } from './api/public-maps'
+import { nameIn } from './nickname'
 
 export type Draft = {
   cat: ClassifiedOk['cat']
@@ -99,6 +101,7 @@ function errorKey(e: unknown): Key {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { lang } = useI18n()
   const [role, setRoleState] = useState<Role>(savedRole)
   const [loaded, setData] = useState<Data | null>(null)
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null)
@@ -207,12 +210,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [role, showError],
   )
 
-  // the server measures from the sample position; with a real one, measure here
+  // Generated nicknames follow the language on screen. Distances: the server measures from the
+  // sample position, so with a real one they are measured here.
   const data = useMemo(() => {
-    if (!loaded || !here) return loaded
-    const from = (p: Post): Post => ({ ...p, distM: distanceM(here, p) })
-    return { ...loaded, feed: loaded.feed.map(from), mine: loaded.mine.map(from), pickups: loaded.pickups.map((p) => ({ ...p, post: from(p.post) })) }
-  }, [loaded, here])
+    if (!loaded) return null
+    const pickup = <T extends Pickup>(k: T): T => ({ ...k, collector: nameIn(lang, k.collector) })
+    const post = (p: Post): Post => ({ ...p, giver: nameIn(lang, p.giver), distM: here ? distanceM(here, p) : p.distM, pickup: p.pickup && pickup(p.pickup) })
+    return {
+      ...loaded,
+      name: nameIn(lang, loaded.name),
+      feed: loaded.feed.map(post),
+      mine: loaded.mine.map(post),
+      pickups: loaded.pickups.map((k) => ({ ...pickup(k), post: post(k.post) })),
+    }
+  }, [loaded, here, lang])
 
   const locate = useCallback(
     () =>
