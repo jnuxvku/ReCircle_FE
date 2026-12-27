@@ -107,15 +107,20 @@ export function Flag({ code }: { code: string }) {
     )
   if (code === 'ko')
     return (
-      <svg {...common}>
-        <rect width="20" height="14" fill="#fff" />
-        <path d="M6.5 7a3.5 3.5 0 0 1 7 0z" fill="#cd2e3a" />
-        <path d="M6.5 7a3.5 3.5 0 0 0 7 0z" fill="#0047a0" />
-        <g stroke="#000" strokeWidth="0.9">
-          <path d="M2.2 2.6l2 -1.2M2.8 3.6l2 -1.2M3.4 4.6l2 -1.2" />
-          <path d="M15.8 2.6l-2 -1.2M15.2 3.6l-2 -1.2M14.6 4.6l-2 -1.2" />
-          <path d="M2.2 11.4l2 1.2M2.8 10.4l2 1.2M3.4 9.4l2 1.2" />
-          <path d="M15.8 11.4l-2 1.2M15.2 10.4l-2 1.2M14.6 9.4l-2 1.2" />
+      <svg {...common} viewBox="-36 -24 72 48" preserveAspectRatio="xMidYMid slice">
+        {/* Drawn to the official construction: the tilt is the diagonal of the 3:2 flag. Units are 1/24 of the circle. */}
+        <path d="M-36-24h72v48h-72z" fill="#fff" />
+        <g transform="rotate(-56.31)">
+          {/* geon top left, gon bottom right */}
+          <path d="M-6-26H6M-6-22H6M-6-18H6M-6 18H6M-6 22H6M-6 26H6" stroke="#000" strokeWidth="2" />
+          <path d="M0 17v10" stroke="#fff" />
+          <circle r="12" fill="#cd2e3a" />
+          <path d="M0-12A6 6 0 0 0 0 0A6 6 0 0 1 0 12A12 12 0 0 1 0-12Z" fill="#0047a0" />
+        </g>
+        <g transform="rotate(-123.69)">
+          {/* ri bottom left, gam top right */}
+          <path d="M-6-26H6M-6-22H6M-6-18H6M-6 18H6M-6 22H6M-6 26H6" stroke="#000" strokeWidth="2" />
+          <path d="M0-23.5v3M0 17v3.5M0 23.5v3.5" stroke="#fff" />
         </g>
       </svg>
     )
