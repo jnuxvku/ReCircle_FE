@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Minus, Plus, Recycle, Search, ShieldCheck, Zap } from 'lucide-react'
 import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
+import { Empty, Mascot, catMascot } from '../Mascot'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
 import { useCamera } from '../useCamera'
@@ -44,7 +45,7 @@ export function Onboarding() {
       <div className="cols">
         <div className="col">
           <div className="onb-hero">
-            <span className="logo-big"><Recycle size={44} /></span>
+            <Mascot state="hello" size={132} className="onb-mascot" />
             <h2>{t('onb.title')}</h2>
             <p>{t('onb.sub')}</p>
           </div>
@@ -106,7 +107,7 @@ export function Home() {
   const { t } = useI18n()
   const nav = useNavigate()
   const { feed, mine } = useData()
-  const { me, meKnown, locate } = useStore()
+  const { me, meKnown, locate, role } = useStore()
   useEffect(() => void locate(), [locate])
   const requests = mine.filter((p) => p.pickup?.status === 'waiting').length
   const [filter, setFilter] = useState<'all' | Cat | 'near'>('all')
@@ -131,9 +132,15 @@ export function Home() {
           <RoleSwitch />
           {requests > 0 && (
             <button type="button" className="banner-mint big request" onClick={() => nav('/pickups')}>
-              <Bell size={16} />
+              <Mascot state="waiting" size={52} />
               <span className="grow"><b>{t('home.requests', { n: requests })}</b><small className="block">{t('home.requestsSub')}</small></span>
               <ChevronRight size={16} />
+            </button>
+          )}
+          {requests === 0 && (
+            <button type="button" className={`promo ${role}`} onClick={() => nav(role === 'resident' ? '/snap' : '/map')}>
+              <span className="grow"><b>{t(`promo.${role}`)}</b><small>{t(`promo.${role}Sub`)}</small></span>
+              <Mascot state={role === 'resident' ? 'ai' : 'pickup'} size={92} />
             </button>
           )}
           <div className="chips">
@@ -144,7 +151,7 @@ export function Home() {
             <Chip active={filter === 'near'} onClick={() => setFilter('near')}>{t('home.within1km')}</Chip>
           </div>
           <p className="count">{t('home.count', { n: list.length })}</p>
-          {list.length === 0 && <p className="muted center pad">{t(feed.length === 0 ? 'home.none' : 'home.empty')}</p>}
+          {list.length === 0 && <Empty>{t(feed.length === 0 ? 'home.none' : 'home.empty')}</Empty>}
           <div className="list">
             {list.map((p) => (
               <PostRow key={p.id} post={p} active={focused?.id === p.id} onClick={() => nav(`/post/${p.id}`)} />
@@ -248,7 +255,7 @@ export function Snap() {
         <button type="button" className="sq-btn" onClick={() => nav('/guide')} aria-label="Sorting guide"><Recycle size={22} /></button>
       </div>
       <p className="snap-demo">{t('snap.demo')}</p>
-      {busy && <div className="analyzing" role="status">{t('snap.analyzing')}</div>}
+      {busy && <div className="analyzing"><div className="analyzing-card" role="status"><Mascot state="ai" size={120} />{t('snap.analyzing')}</div></div>}
     </Screen>
   )
 }
@@ -292,9 +299,14 @@ export function AIResult({ dim = false }: { dim?: boolean }) {
         </div>
         {/* Behind the question there is no answer to show yet */}
         {!dim && <div className="col">
-          <small className="muted">{t('result.weThink')}</small>
-          <h2 className="res-title">{itemText(draft, t, lang) || t('unsure.noneSub')}</h2>
-          <div className="row gap"><CatBadge cat={draft.cat} /><small className="muted">{t('result.material', { m: materialText(draft.material, t) })}</small></div>
+          <div className="with-mascot">
+            <div>
+              <small className="muted">{t('result.weThink')}</small>
+              <h2 className="res-title">{itemText(draft, t, lang) || t('unsure.noneSub')}</h2>
+              <div className="row gap"><CatBadge cat={draft.cat} /><small className="muted">{t('result.material', { m: materialText(draft.material, t) })}</small></div>
+            </div>
+            <Mascot state={catMascot(draft.cat)} size={84} />
+          </div>
           {draft.confidence !== null && (
             <div className="conf">
               <div className="row between"><small>{t('result.confidence')}</small><b className="green">{draft.confidence}%</b></div>
@@ -361,8 +373,13 @@ export function AIUnsure() {
         <div className="sheet">
           <span className="grab" />
           {(confidence || !guesses) && <span className="pill-warn">{t('unsure.pill', { n: confidence ?? 52 })}</span>}
-          <h2>{t('unsure.title')}</h2>
-          <p className="muted">{t('unsure.sub')}</p>
+          <div className="with-mascot">
+            <div>
+              <h2>{t('unsure.title')}</h2>
+              <p className="muted">{t('unsure.sub')}</p>
+            </div>
+            <Mascot state="ai" size={76} />
+          </div>
           <div className="stack">
             {opts.map((o, i) => (
               <button key={o.title} type="button" className={`opt${pick === i ? ' on' : ''}`} onClick={() => setPick(i)} aria-pressed={pick === i}>
@@ -427,9 +444,12 @@ export function NotForPickup() {
           <small className="muted">{t('result.weThink')}</small>
           <h2 className="res-title">{names?.[lang] ?? t('hazard.item')}</h2>
           <div className="row gap"><CatBadge cat="other" /><CatBadge cat="hazard" />{(confidence || !names) && <small className="muted">{confidence ?? 91}%</small>}</div>
-          <div className="alert">
-            <b>{t('hazard.title')}</b>
-            <p>{t('hazard.body')}</p>
+          <div className="alert with-mascot">
+            <div>
+              <b>{t('hazard.title')}</b>
+              <p>{t('hazard.body')}</p>
+            </div>
+            <Mascot state="hazard" size={84} />
           </div>
           <div className="card">
             <b>{t('hazard.how')}</b>

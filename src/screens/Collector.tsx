@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, Lock, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
+import { Empty, Mascot } from '../Mascot'
 import { PhotoPicker } from '../PhotoPicker'
 import { PlaceList, usePlaces } from '../places'
 import { cleanDecimal, fromMinutes, plain, splitByEstimate, toMinutes, today } from '../logic'
@@ -289,8 +290,8 @@ export function Reserve() {
           </label>
           <p className="note"><MapPin size={14} /> {t('pickups.exact')}</p>
           <div className="banner-mint big">
-            <Gift size={22} />
-            <span><b>{t('reserve.points')}</b><small className="block">{t('reserve.pointsSub')}</small></span>
+            <span className="grow"><b>{t('reserve.points')}</b><small className="block">{t('reserve.pointsSub')}</small></span>
+            <Mascot state="pickup" size={64} />
           </div>
         </div>
       </div>
@@ -354,7 +355,7 @@ export function RouteScreen() {
           </div>
           <small className="muted">{t('route.summary', { n: routeStops.length, km: now?.route.km ?? routeKm, min: now?.route.min ?? routeMin })}</small>
           {waiting > 0 && <p className="banner-mint"><Clock size={14} /> {t('route.waiting', { n: waiting })}</p>}
-          {routeStops.length === 0 && waiting === 0 && <p className="muted">{t('route.empty')}</p>}
+          {routeStops.length === 0 && waiting === 0 && <Empty>{t('route.empty')}</Empty>}
           <ol className="stops">
             {routeStops.map((r, i) => (
               <li key={r.post.id}>
@@ -407,7 +408,7 @@ export function CollectorPickups() {
         </div>
       )}
       <div className="list cards">
-        {list.length === 0 && <p className="muted center pad">{t('pickups.empty')}</p>}
+        {list.length === 0 && <Empty>{t('pickups.empty')}</Empty>}
         {list.map((x) => (
           <button key={x.postId} type="button" className="pk-row" onClick={() => nav(x.status === 'completed' ? `/picked-up/${x.postId}` : tab === 'today' && x.status === 'confirmed' ? `/pickup/${x.postId}/complete` : `/post/${x.postId}`)}>
             <span className="pk-time"><b>{x.time}</b><small className="muted">{dayText(x.date, t)}</small></span>
