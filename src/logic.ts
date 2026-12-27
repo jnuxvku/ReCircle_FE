@@ -4,6 +4,9 @@
  */
 
 export const round1 = (n: number) => Math.round(n * 10) / 10
+export const round3 = (n: number) => Math.round(n * 1000) / 1000
+/** For weights people read: whole grams below 1 kg, so that one bottle is not shown as 0. */
+export const roundKg = (n: number) => (n < 1 ? round3(n) : round1(n))
 export const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**

@@ -55,6 +55,8 @@ export type Pickup = {
   /** set once at the scrap dealer */
   finalKg?: number
   finalCo2?: number
+  /** set with finalKg; false when nobody weighed the load and it is still the estimate */
+  measured?: boolean
 }
 export type PickupWithPost = Pickup & { post: Post }
 
@@ -69,16 +71,17 @@ export type Impact = {
   byMaterial: Record<'cardboard' | 'pet' | 'paper' | 'alu', number>
 }
 
-// Sample CO2e factors (kg CO2e avoided per kg). Placeholder values; the final ones come from EPA WARM v16.
-export const FACTOR: Record<Material, number> = { pet: 1.5, cardboard: 1.3, paper: 1.28, alu: 9, food: 0.2, other: 0 }
+/**
+ * kg CO2e avoided per kg recycled (food: composted) instead of landfilled, from EPA WARM v16. US averages.
+ * The sums behind them are in the backend's Material.java. `other` mixes many materials, so nothing is claimed.
+ */
+export const FACTOR: Record<Material, number> = { pet: 1.17, cardboard: 3.66, paper: 3.99, alu: 10.09, food: 0.72, other: 0 }
 
 export const co2Of = (material: Material, kg: number) => kg * FACTOR[material]
-export { round1 } from './logic'
+export { round1, roundKg } from './logic'
 
 /** Where "you are here" is on the map. */
 export const ME = { lat: 16.064, lng: 108.2085 }
-export const ROUTE_START = { lat: 16.061, lng: 108.203 }
-export const DEALER = { lat: 16.071, lng: 108.222 }
 
 export const DROPOFFS = [
   { id: 'd1', nameKey: 'guide.d1' as Key, subKey: 'guide.d1s' as Key, lat: 16.0695, lng: 108.2106 },

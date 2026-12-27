@@ -48,14 +48,23 @@ describe('local backend', () => {
     expect((await api.feed('collector')).some((p) => p.id === 'p1')).toBe(false)
     await api.dropoff('collector', { scaleKg: 2, postIds: ['p1'] })
     expect((await api.myPosts('resident')).find((p) => p.id === 'p1')?.status).toBe('recycled')
-    expect(await api.impact('resident')).toMatchObject({ co2: 3, kg: 2, items: 1, points: 12, confirmed: true, weekly: [0, 0, 0, 0, 0, 2], byMaterial: { pet: 2, paper: 0 } })
+    expect(await api.impact('resident')).toMatchObject({ co2: 2.3, kg: 2, items: 1, points: 12, confirmed: true, weekly: [0, 0, 0, 0, 0, 2], byMaterial: { pet: 2, paper: 0 } })
   })
 
   it('does not change confirmed CO2e when a new pickup starts', async () => {
     await api.completePickup('collector', 'p1', done)
     await api.dropoff('collector', { scaleKg: 2, postIds: ['p1'] })
     await api.reserve('collector', 'p3', { date: today(), time: '18:00' })
-    expect((await api.impact('collector')).co2).toBe(3)
+    expect((await api.impact('collector')).co2).toBe(2.3)
+  })
+
+  it('counts the estimate at once, and keeps it when nothing is weighed', async () => {
+    await api.completePickup('collector', 'p1', { ...done, kg: 0.025 })
+    const estimate = { co2: 0.029, kg: 0.025, items: 1, points: 12, confirmed: false, confirmedCo2: 0 }
+    expect(await api.impact('resident')).toMatchObject(estimate)
+    await api.dropoff('collector', { postIds: ['p1'] })
+    expect((await api.myPosts('resident')).find((p) => p.id === 'p1')).toMatchObject({ status: 'recycled', pickup: { finalKg: 0.025, measured: false } })
+    expect(await api.impact('resident')).toMatchObject(estimate)
   })
 
   it('keeps the day and refuses a second reservation', async () => {

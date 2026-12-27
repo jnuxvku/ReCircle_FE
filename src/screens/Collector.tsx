@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, Lock, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, Truck, X } from 'lucide-react'
+import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, Lock, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
@@ -11,7 +11,8 @@ import { initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, distText, postDesc, postTitle } from '../helpers'
 import { api, type Place, type Route } from '../api'
-import { DEALER, DROPOFFS, ROUTE_START, WINDOWS, co2Of, round1, type Sorted } from '../data'
+import { DROPOFFS, WINDOWS, co2Of, roundKg, type Sorted } from '../data'
+import { DealerButton, useDealer } from '../dealers'
 import type { Key } from '../i18n/en'
 import { WhenPicker, firstWhen, isOpen } from '../when'
 
@@ -59,17 +60,18 @@ export function MapScreen() {
   const byText = needle !== '' && feed.some(matches)
   const shown = feed.filter((p) => !byText || matches(p)).filter((p) => (filter === 'all' ? true : filter === 'recyclable' || filter === 'food' || filter === 'other' ? p.cat === filter : filter === '2kg' ? p.kg >= 2 : filter === 'near' ? p.distM <= 1000 : p.status === 'posted'))
   const chosen = feed.filter((p) => selected.includes(p.id) && p.status === 'posted')
-  const kg = round1(chosen.reduce((s, p) => s + p.kg, 0))
-  const km = round1(chosen.length * 0.8)
+  const kg = roundKg(chosen.reduce((s, p) => s + p.kg, 0))
+  const km = roundKg(chosen.length * 0.8)
   const focused = shown.find((p) => p.id === focus) ?? shown[0]
+  const { dealer } = useDealer()
   const planRoute = async () => {
     const ok = await act('collector', async () => {
       // new stops go after the ones already planned for today, 15 minutes apart
       const planned = (await api.pickups('collector')).filter((p) => p.date === today())
       const last = Math.max(17 * 60 + 15, ...planned.map((p) => toMinutes(p.time)))
-      const from = planned.length ? toLatLng(planned[planned.length - 1].post) : toLatLng(ROUTE_START)
+      const from = planned.length ? toLatLng(planned[planned.length - 1].post) : toLatLng(me)
       // without the map service, keep the order the pins were tapped in
-      const best = await api.route([from, ...chosen.map(toLatLng), toLatLng(DEALER)], true).catch(() => null)
+      const best = await api.route([from, ...chosen.map(toLatLng), toLatLng(dealer)], true).catch(() => null)
       const ordered = best ? best.order.slice(1, -1).map((i) => chosen[i - 1]) : chosen
       for (const [i, p] of ordered.entries()) {
         await api.reserve('collector', p.id, { date: today(), time: fromMinutes(Math.min(last + 15 * (i + 1), 23 * 60 + 45)) })
@@ -184,7 +186,7 @@ export function PostDetail() {
   const fav = p?.saved ?? false
   const [shot, setShot] = useState(0)
   if (!p) return <Screen back title="">—</Screen>
-  const co2 = round1(co2Of(p.material, p.kg))
+  const co2 = roundKg(co2Of(p.material, p.kg))
   const reserved = p.status !== 'posted'
   return (
     <Screen
@@ -300,37 +302,41 @@ export function Reserve() {
 export function RouteScreen() {
   const { t } = useI18n()
   const nav = useNavigate()
-  const { routeStops, routeKm, routeMin } = useStore()
+  const { routeStops, routeKm, routeMin, me, meKnown, locate } = useStore()
+  const { dealer } = useDealer()
+  const { text: note, show } = useToast()
+  useEffect(() => void locate(), [locate])
   const { pickups } = useData()
   const waiting = pickups.filter((p) => p.status === 'waiting' && p.date <= today()).length
   const [road, setRoad] = useState<{ key: string; route: Route; optimized: boolean } | null>(null)
-  const totalKg = round1(routeStops.reduce((s, r) => s + r.kg, 0))
-  const totalCo2 = round1(routeStops.reduce((s, r) => s + co2Of(r.post.material, r.kg), 0))
+  const totalKg = roundKg(routeStops.reduce((s, r) => s + r.kg, 0))
+  const totalCo2 = roundKg(routeStops.reduce((s, r) => s + co2Of(r.post.material, r.kg), 0))
   const next = routeStops.find((r) => !r.done)
-  const start = toLatLng(ROUTE_START)
-  const end = toLatLng(DEALER)
-  const points = [start, ...routeStops.map((r) => toLatLng(r.post)), end]
+  const end = toLatLng(dealer)
+  // without the phone's position the route begins at the first pickup
+  const points = [...(meKnown ? [toLatLng(me)] : []), ...routeStops.map((r) => toLatLng(r.post)), end]
   const key = JSON.stringify(points)
+  const stops = routeStops.length
   useEffect(() => {
     const at = JSON.parse(key) as LatLng[]
-    if (at.length < 3) return
+    if (!stops || at.length < 2) return
     let current = true
     // the stops have agreed times, so they stay in time order even when another order is shorter
     const load = async () => {
-      const best = await api.route(at, true)
-      const optimized = best.order.every((x, i) => x === i)
-      const route = optimized ? best : await api.route(at, false)
+      const best = at.length > 2 ? await api.route(at, true) : null
+      const optimized = best === null || best.order.every((x, i) => x === i)
+      const route = best && optimized ? best : await api.route(at, false)
       if (current) setRoad({ key, route, optimized })
     }
     load().catch(() => {}) // straight lines and the rough estimate stay on screen
     return () => {
       current = false
     }
-  }, [key])
+  }, [key, stops])
   const now = road?.key === key ? road : null
   const routeLine = now?.route.line ?? points
   const routeMarkers: MapMarker[] = [
-    { id: 'start', at: start, html: dotHtml('start') },
+    ...(meKnown ? [{ id: 'start', at: toLatLng(me), html: dotHtml('start') }] : []),
     ...routeStops.map((r, i) => ({ id: r.post.id, at: toLatLng(r.post), html: dotHtml('stop', i + 1) })),
     { id: 'end', at: end, html: dotHtml('end') },
   ]
@@ -357,15 +363,16 @@ export function RouteScreen() {
                 <span className="kg">{r.kg} kg</span>
               </li>
             ))}
-            <li>
-              <span className="num dealer"><Truck size={14} /></span>
-              <span className="st-tx"><b>{t('route.dropoff')}</b><small className="muted">{t('route.dealer')}</small></span>
-            </li>
           </ol>
+          <DealerButton />
+          {!meKnown && (
+            <button type="button" className="link" onClick={() => void locate().then((problem) => problem && show(t(problem)))}><LocateFixed size={14} /> {t('route.fromMe')}</button>
+          )}
           <p className="banner-mint"><Check size={14} /> {t('route.total', { kg: totalKg, co2: totalCo2 })}</p>
           <Btn disabled={!routeStops.length} onClick={() => nav(next ? `/pickup/${next.post.id}/complete` : '/dropoff')}><Navigation size={16} /> {t('route.start')}</Btn>
         </section>
       </div>
+      <Toast text={note} />
     </Screen>
   )
 }
@@ -383,7 +390,7 @@ export function CollectorPickups() {
     done: pickups.filter((p) => p.status === 'completed').reverse(),
   }
   const items = lists.today.filter((p) => p.status === 'confirmed')
-  const kg = round1(items.reduce((s, x) => s + x.post.kg, 0))
+  const kg = roundKg(items.reduce((s, x) => s + x.post.kg, 0))
   const first = items[0]?.time ?? '--:--'
   const list = lists[tab]
   return (
@@ -395,7 +402,7 @@ export function CollectorPickups() {
       </div>
       {items.length > 0 && tab === 'today' && (
         <div className="dark-banner">
-          <span><b>{t('pickups.banner', { n: items.length })}</b><small>{t('pickups.bannerSub', { kg, km: round1(items.length * 1.35), t: first })}</small></span>
+          <span><b>{t('pickups.banner', { n: items.length })}</b><small>{t('pickups.bannerSub', { kg, km: roundKg(items.length * 1.35), t: first })}</small></span>
           <button type="button" className="btn btn-primary sm" onClick={() => nav('/route')}>{t('pickups.viewRoute')}</button>
         </div>
       )}
@@ -438,7 +445,8 @@ export function CompletePickup() {
     { label: '≈ 3 kg', kg: 3, sub: 'complete.big' },
     { label: '≈ 8 kg', kg: 8, sub: 'complete.sack' },
   ]
-  const step = (d: number) => setKg((v) => Math.max(0.1, round1(v + d)))
+  // light loads move in 10 g steps
+  const step = (d: 1 | -1) => setKg((v) => Math.max(0.01, roundKg(v + d * (v + d * 0.01 < 1 ? 0.01 : 0.1))))
   return (
     <Screen
       tabs={false}
@@ -475,9 +483,9 @@ export function CompletePickup() {
             ))}
           </div>
           <div className="stepper">
-            <button type="button" onClick={() => step(-0.1)} aria-label="-"><Minus size={18} /></button>
-            <b>{kg.toFixed(1)} <small>kg</small></b>
-            <button type="button" onClick={() => step(0.1)} aria-label="+"><Plus size={18} /></button>
+            <button type="button" onClick={() => step(-1)} aria-label="-"><Minus size={18} /></button>
+            <b>{kg < 1 ? roundKg(kg) : kg.toFixed(1)} <small>kg</small></b>
+            <button type="button" onClick={() => step(1)} aria-label="+"><Plus size={18} /></button>
           </div>
           <div className="row between toggle-row">
             <span className="row gap"><Scale size={18} /><span><b>{t('complete.scale')}</b><small className="muted block">{t('complete.scaleSub')}</small></span></span>
@@ -491,7 +499,7 @@ export function CompletePickup() {
               <button key={s} type="button" className={sorted === s ? 'on' : ''} onClick={() => setSorted(s)}>{t(`complete.${s}` as Key)}</button>
             ))}
           </div>
-          <p className="banner-mint"><Gift size={14} /> {t('complete.points', { co2: round1(co2Of(p.material, kg)) })}</p>
+          <p className="banner-mint"><Gift size={14} /> {t('complete.points', { co2: roundKg(co2Of(p.material, kg)) })}</p>
         </div>
       </div>
       <Toast text={text} />
@@ -507,13 +515,14 @@ export function DropOff() {
   const { pickups } = useData()
   const loads = pickups.filter((p) => p.status === 'completed' && p.finalKg === undefined).map((p) => ({ post: p.post, kg: p.kg ?? p.post.kg }))
   const [receipt, setReceipt] = useState<string[]>([])
-  const est = round1(loads.reduce((s, r) => s + r.kg, 0))
+  const est = roundKg(loads.reduce((s, r) => s + r.kg, 0))
   // text, not a number, so that "10." can be typed on the way to 10.5
-  const [scaleText, setScaleText] = useState(String(round1(est * 1.07)))
+  const [scaleText, setScaleText] = useState('')
   const scaleKg = Number(scaleText) || 0
-  const split = splitByEstimate(scaleKg, loads)
+  const weighed = scaleText.trim() !== ''
+  const split = weighed ? splitByEstimate(scaleKg, loads) : loads.map((r) => ({ ...r, finalKg: r.kg }))
   const finals = loads.map((r, i) => ({ r, final: split[i].finalKg }))
-  const co2 = round1(finals.reduce((s, f) => s + co2Of(f.r.post.material, f.final), 0))
+  const co2 = roundKg(finals.reduce((s, f) => s + co2Of(f.r.post.material, f.final), 0))
   return (
     <Screen
       tabs={false}
@@ -521,22 +530,18 @@ export function DropOff() {
       title={t('drop.title')}
       footer={
         <Btn
-          disabled={busy || !loads.length || scaleKg < 0.01}
+          disabled={busy || !loads.length || (weighed && scaleKg < 0.01)}
           onClick={async () => {
-            if (await act('collector', () => api.dropoff('collector', { scaleKg, postIds: loads.map((r) => r.post.id), receipt: receipt[0] }))) nav('/impact', { replace: true })
+            if (await act('collector', () => api.dropoff('collector', { scaleKg: weighed ? scaleKg : undefined, postIds: loads.map((r) => r.post.id), receipt: receipt[0] }))) nav('/impact', { replace: true })
           }}
         >
-          {t('drop.confirm')}
+          {t(weighed ? 'drop.confirm' : 'drop.asEst')}
         </Btn>
       }
     >
       <div className="cols">
         <div className="col">
-          <div className="card mini">
-            <span className="thumb sm"><Truck size={22} /></span>
-            <span className="grow"><b>{t('drop.dealer')}</b><small className="muted block">{t('drop.dealerSub')}</small></span>
-            <span className="badge badge-ok"><MapPin size={11} /> {t('drop.arrived')}</span>
-          </div>
+          <div className="card mini"><DealerButton /></div>
           <p className="label">{t('drop.scale')}</p>
           <div className="scale-box">
             <Scale size={22} className="green" />
@@ -544,12 +549,14 @@ export function DropOff() {
               className="scale-in"
               inputMode="decimal"
               value={scaleText}
+              placeholder={String(est)}
               onChange={(e) => setScaleText(cleanDecimal(e.target.value))}
               aria-label={t('drop.scale')}
             />
             <b>kg</b>
             <small className="muted">{t('drop.est', { kg: est })}</small>
           </div>
+          <p className="muted small">{t('drop.noScale')}</p>
           <div className="row between">
             <p className="label"><Receipt size={14} /> {t('drop.receipt')}</p>
             <small className="muted">{t('common.optional')}</small>
@@ -557,21 +564,21 @@ export function DropOff() {
           <PhotoPicker photos={receipt} onChange={setReceipt} max={1} maxSide={1280} />
         </div>
         <div className="col">
-          <div className="row between"><p className="label">{t('drop.split', { n: loads.length })}</p><small className="muted">{t('drop.estFinal')}</small></div>
+          <div className="row between"><p className="label">{t('drop.split', { n: loads.length })}</p>{weighed && <small className="muted">{t('drop.estFinal')}</small>}</div>
           {loads.length === 0 && <p className="muted">{t('drop.noStops')}</p>}
           <ul className="split">
             {finals.map(({ r, final }) => (
               <li key={r.post.id}>
                 <span className="thumb xs"><MaterialIcon material={r.post.material} size={14} /></span>
                 <span className="grow">{postTitle(r.post, t)}</span>
-                <small className="muted">{r.kg} →</small> <b className="green">{final.toFixed(2)} kg</b>
+                {weighed && <small className="muted">{r.kg} →</small>} <b className="green">{roundKg(final)} kg</b>
               </li>
             ))}
           </ul>
-          <p className="muted small">{t('drop.splitNote')}</p>
+          {weighed && <p className="muted small">{t('drop.splitNote')}</p>}
           <div className="banner-mint big">
             <Check size={20} />
-            <span><b>{t('drop.banner', { co2 })}</b><small className="block">{t('drop.bannerSub')}</small></span>
+            <span><b>{t('drop.banner', { co2 })}</b>{weighed && <small className="block">{t('drop.bannerSub')}</small>}</span>
           </div>
         </div>
       </div>

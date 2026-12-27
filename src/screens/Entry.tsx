@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Recycle, Search, Zap, ShieldCheck } from 'lucide-react'
-import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
+import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Minus, Plus, Recycle, Search, ShieldCheck, Zap } from 'lucide-react'
+import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
@@ -10,7 +10,7 @@ import { useI18n, type Lang } from '../i18n'
 import { useData, useStore, type Draft } from '../store'
 import { agoText, distText, fileToDataUrl, materialFor, materialText, postTitle } from '../helpers'
 import { api, type ClassifyHint, type Guess, type Names } from '../api'
-import { WINDOWS, co2Of, round1, type Cat, type Material, type Post, type Role } from '../data'
+import { WINDOWS, co2Of, roundKg, type Cat, type Material, type Post, type Role } from '../data'
 import { cleanDecimal } from '../logic'
 import type { Key } from '../i18n/en'
 
@@ -106,6 +106,8 @@ export function Home() {
   const { t } = useI18n()
   const nav = useNavigate()
   const { feed, mine } = useData()
+  const { me, meKnown, locate } = useStore()
+  useEffect(() => void locate(), [locate])
   const requests = mine.filter((p) => p.pickup?.status === 'waiting').length
   const [filter, setFilter] = useState<'all' | Cat | 'near'>('all')
   const [focus, setFocus] = useState<string | null>(null)
@@ -152,7 +154,11 @@ export function Home() {
         <section className="home-map" aria-hidden={false}>
           <MapCanvas>
             <LiveMap
-              markers={feed.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focused?.id === p.id), label: postTitle(p, t), onClick: () => setFocus(p.id) }))}
+              fit={meKnown ? [toLatLng(me)] : undefined}
+              markers={[
+                ...feed.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focused?.id === p.id), label: postTitle(p, t), onClick: () => setFocus(p.id) })),
+                ...(meKnown ? [{ id: 'me', at: toLatLng(me), html: dotHtml('me') }] : []),
+              ]}
             />
             {focused && (
               <button type="button" className="map-card" onClick={() => nav(`/post/${focused.id}`)}>
@@ -265,7 +271,9 @@ export function AIResult({ dim = false }: { dim?: boolean }) {
   const { draft, setDraft, photo } = useStore()
   const cats: Cat[] = ['recyclable', 'food', 'other']
   const label = (c: Cat) => (c === 'recyclable' ? t('cat.recyclable') : c === 'food' ? t('cat.food') : t('cat.other'))
-  const co2 = round1(co2Of(draft.material, draft.kg))
+  const co2 = roundKg(co2Of(draft.material, draft.kg))
+  /** A photo cannot be weighed: the estimate is the count times what one usually weighs */
+  const count = (qty: number) => setDraft({ qty, kg: Math.round((draft.kg / draft.qty) * qty * 1000) / 1000 })
   return (
     <Screen
       tabs={false}
@@ -305,6 +313,14 @@ export function AIResult({ dim = false }: { dim?: boolean }) {
             {TIPS[draft.material].map((k) => (
               <p key={k}><Check size={14} className="green" /> {t(k)}</p>
             ))}
+          </div>
+          <div className="row between">
+            <span><b>{t('result.count')}</b><small className="muted block">{t('result.each', { kg: roundKg(draft.kg / draft.qty) })}</small></span>
+            <div className="stepper small">
+              <button type="button" aria-label="-" disabled={draft.qty <= 1} onClick={() => count(draft.qty - 1)}><Minus size={18} /></button>
+              <b>{draft.qty}</b>
+              <button type="button" aria-label="+" onClick={() => count(draft.qty + 1)}><Plus size={18} /></button>
+            </div>
           </div>
           <div className="grid2">
             <div className="stat"><small className="muted">{t('result.estWeight')}</small><b>≈ {draft.kg} kg</b></div>
