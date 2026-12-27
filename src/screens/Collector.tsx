@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Calendar, Check, ChevronRight, Gift, Heart, LocateFixed, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, Truck, X } from 'lucide-react'
+import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, Truck, X } from 'lucide-react'
 import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
 import { PlaceList, usePlaces } from '../places'
 import { addDays, cleanDecimal, fromMinutes, plain, splitByEstimate, toMinutes, today, weekday } from '../logic'
 import { useI18n } from '../i18n'
+import { initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, distText, postDesc, postTitle } from '../helpers'
 import { api, type Place, type Route } from '../api'
@@ -201,7 +202,7 @@ export function PostDetail() {
         </div>
         <div className="col">
           <div className="giver">
-            <span className="avatar">{p.giver.split(' ').map((w) => w[0]).join('')}</span>
+            <span className="avatar">{initials(p.giver)}</span>
             <span><b>{p.giver}</b><small className="muted block">{p.address ?? p.area}, Da Nang</small></span>
             <span className="giver-r"><small className="green">{t('post.shares', { n: p.giverShares })}</small></span>
           </div>
@@ -285,6 +286,7 @@ export function Reserve() {
             <span>{t('reserve.msg')}</span>
             <input value={msg} maxLength={500} placeholder={t('reserve.msgPh')} onChange={(e) => setMsg(e.target.value)} />
           </label>
+          <p className="note"><MapPin size={14} /> {t('pickups.exact')}</p>
           <div className="banner-mint big">
             <Gift size={22} />
             <span><b>{t('reserve.points')}</b><small className="block">{t('reserve.pointsSub')}</small></span>
@@ -300,6 +302,8 @@ export function RouteScreen() {
   const { t } = useI18n()
   const nav = useNavigate()
   const { routeStops, routeKm, routeMin } = useStore()
+  const { pickups } = useData()
+  const waiting = pickups.filter((p) => p.status === 'waiting' && p.date <= today()).length
   const [road, setRoad] = useState<{ key: string; route: Route; optimized: boolean } | null>(null)
   const totalKg = round1(routeStops.reduce((s, r) => s + r.kg, 0))
   const totalCo2 = round1(routeStops.reduce((s, r) => s + co2Of(r.post.material, r.kg), 0))
@@ -344,7 +348,8 @@ export function RouteScreen() {
             {routeStops.length > 0 && <span className="badge-opt">{t(!now ? 'route.estimate' : now.optimized ? 'route.optimized' : 'route.byTime')}</span>}
           </div>
           <small className="muted">{t('route.summary', { n: routeStops.length, km: now?.route.km ?? routeKm, min: now?.route.min ?? routeMin })}</small>
-          {routeStops.length === 0 && <p className="muted">{t('route.empty')}</p>}
+          {waiting > 0 && <p className="banner-mint"><Clock size={14} /> {t('route.waiting', { n: waiting })}</p>}
+          {routeStops.length === 0 && waiting === 0 && <p className="muted">{t('route.empty')}</p>}
           <ol className="stops">
             {routeStops.map((r, i) => (
               <li key={r.post.id}>

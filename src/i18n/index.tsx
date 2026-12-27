@@ -13,7 +13,7 @@ export const LANGS: { code: Lang; label: string }[] = [
 const dicts = { en, vi, ko }
 const STORAGE_KEY = 'recircle.lang'
 
-function initialLang(): Lang {
+export function savedLang(): Lang {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved === 'en' || saved === 'vi' || saved === 'ko') return saved
@@ -28,7 +28,7 @@ type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (key: Key, vars?: Vars) 
 const I18nContext = createContext<Ctx | null>(null)
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initialLang)
+  const [lang, setLangState] = useState<Lang>(savedLang)
 
   useEffect(() => {
     document.documentElement.lang = lang

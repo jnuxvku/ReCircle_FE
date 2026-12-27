@@ -2,6 +2,8 @@ import { ME, co2Of, type Cat, type Impact, type Material, type Pickup, type Post
 import type { Key } from '../i18n/en'
 import { distanceM, plain, round1, round2, splitByEstimate, today, weeksAgo } from '../logic'
 import guideItems from './guide-items.json'
+import { savedLang } from '../i18n'
+import { MAX_NAME, randomName } from '../nickname'
 import { publicPlaces, publicRoute } from './public-maps'
 import { ApiError, type Api, type ReviewItem } from './types'
 
@@ -10,36 +12,36 @@ import { ApiError, type Api, type ReviewItem } from './types'
  * It follows the same rules as ReCircle_BE; when a rule changes there, change it here too.
  */
 
-const KEY = 'recircle.state.v3'
-const RESIDENT = 'Minh Anh'
-const COLLECTOR = 'Minh Khoa'
+const KEY = 'recircle.state.v4'
+/** `by` on what this browser's user gave or collects; other values are the givers and collectors of sample posts. */
+const ME_ID = 'me'
 
 /** Counts such as `saves` are worked out when a post is read, never stored. */
-type StoredPickup = Omit<Pickup, 'postId' | 'collectorPickups'> & { recycledAt?: string }
-type StoredPost = Omit<Post, 'saves' | 'saved' | 'owner' | 'distM' | 'giverShares' | 'pickup'> & { savedBy: Role[]; pickup?: StoredPickup }
+type StoredPickup = Omit<Pickup, 'postId' | 'collector' | 'collectorPickups'> & { by: string } & { recycledAt?: string }
+type StoredPost = Omit<Post, 'saves' | 'saved' | 'owner' | 'distM' | 'giver' | 'giverShares' | 'pickup'> & { by: string } & { savedBy: Role[]; pickup?: StoredPickup }
 type StoredReview = ReviewItem & { correct?: boolean }
-type State = { posts: StoredPost[]; reviews: StoredReview[] }
+type State = { names?: Record<Role, string>; posts: StoredPost[]; reviews: StoredReview[] }
 
 const empty = (): State => ({ posts: [], reviews: [] })
 
 /** The sample posts and reviews of the server's /demo/samples. */
 function samples(): State {
-  const post = (id: string, giver: string, cat: Cat, material: Material, kg: number, qty: number, minutesAgo: number, place: Pick<Post, 'area' | 'address' | 'lat' | 'lng'>, pickup?: StoredPickup): StoredPost => ({
-    id, giver, cat, material, kg, qty, ...place, pickup,
+  const post = (id: string, by: string, cat: Cat, material: Material, kg: number, qty: number, minutesAgo: number, place: Pick<Post, 'area' | 'address' | 'lat' | 'lng'>, pickup?: StoredPickup): StoredPost => ({
+    id, by, cat, material, kg, qty, ...place, pickup,
     titleKey: `post.${id}.title` as Key,
     descKey: `post.${id}.desc` as Key,
     createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     windowIdx: 0, door: true, savedBy: [], photos: [],
     status: pickup ? 'reserved' : 'posted',
   })
-  const by = (collector: string, time: string): StoredPickup => ({ date: today(), time, status: 'confirmed', collector })
+  const reserved = (by: string, time: string): StoredPickup => ({ date: today(), time, status: 'confirmed', by })
   return {
     posts: [
-      post('p1', RESIDENT, 'recyclable', 'pet', 0.4, 12, 12, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.0705, lng: 108.2125 }, by(COLLECTOR, '17:30')),
-      post('p2', 'Thu Hà', 'recyclable', 'cardboard', 3.2, 8, 25, { area: 'Thanh Khê', address: '112 Hàm Nghi, Thanh Khê', lat: 16.0655, lng: 108.2005 }),
-      post('p3', 'Quốc Bảo', 'recyclable', 'paper', 5, 2, 60, { area: 'Sơn Trà', address: '35 Ngô Quyền, Sơn Trà', lat: 16.069, lng: 108.234 }),
-      post('p4', RESIDENT, 'food', 'food', 1.5, 1, 120, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.056, lng: 108.2060 }),
-      post('p5', 'Văn Tài', 'recyclable', 'alu', 0.45, 30, 180, { area: 'Ngũ Hành Sơn', address: '8 Châu Thị Vĩnh Tế, Ngũ Hành Sơn', lat: 16.043, lng: 108.237 }, by('Hoàng Nam', '18:30')),
+      post('p1', ME_ID, 'recyclable', 'pet', 0.4, 12, 12, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.0705, lng: 108.2125 }, reserved(ME_ID, '17:30')),
+      post('p2', 'Pink Lotus 12', 'recyclable', 'cardboard', 3.2, 8, 25, { area: 'Thanh Khê', address: '112 Hàm Nghi, Thanh Khê', lat: 16.0655, lng: 108.2005 }),
+      post('p3', 'Green Bamboo 35', 'recyclable', 'paper', 5, 2, 60, { area: 'Sơn Trà', address: '35 Ngô Quyền, Sơn Trà', lat: 16.069, lng: 108.234 }),
+      post('p4', ME_ID, 'food', 'food', 1.5, 1, 120, { area: 'Hải Châu', address: '24 Lê Duẩn, Hải Châu', lat: 16.056, lng: 108.2060 }),
+      post('p5', 'Blue Dolphin 8', 'recyclable', 'alu', 0.45, 30, 180, { area: 'Ngũ Hành Sơn', address: '8 Châu Thị Vĩnh Tế, Ngũ Hành Sơn', lat: 16.043, lng: 108.237 }, reserved('Swift Heron 41', '18:30')),
     ],
     reviews: [
       { id: 'r1', titleKey: 'admin.i1', confidence: 52, cat: 'recyclable', material: 'pet', answered: true },
@@ -65,12 +67,15 @@ function save(state: State) {
   } catch {
     try {
       // photos can exceed the storage quota; keep everything else
-      localStorage.setItem(KEY, JSON.stringify({ posts: state.posts.map((p) => ({ ...p, photos: [] })), reviews: state.reviews.map((r) => ({ ...r, photo: undefined })) }))
+      localStorage.setItem(KEY, JSON.stringify({ names: state.names, posts: state.posts.map((p) => ({ ...p, photos: [] })), reviews: state.reviews.map((r) => ({ ...r, photo: undefined })) }))
     } catch {
       /* private mode: the app works, but forgets on reload */
     }
   }
 }
+
+/** 3 decimals is a grid of about 110 m. */
+const approximate = (degrees: number) => Math.round(degrees * 1000) / 1000
 
 export function localApi(): Api {
   let state = load()
@@ -80,8 +85,8 @@ export function localApi(): Api {
     if (!p) throw new ApiError('NOT_FOUND')
     return p
   }
-  const isGiver = (p: StoredPost, role: Role) => role === 'resident' && p.giver === RESIDENT
-  const isCollector = (p: StoredPost, role: Role) => role === 'collector' && p.pickup?.collector === COLLECTOR
+  const isGiver = (p: StoredPost, role: Role) => role === 'resident' && p.by === ME_ID
+  const isCollector = (p: StoredPost, role: Role) => role === 'collector' && p.pickup?.by === ME_ID
   const need = (ok: boolean, code: string) => {
     if (!ok) throw new ApiError(code)
   }
@@ -90,20 +95,33 @@ export function localApi(): Api {
     return p.pickup
   }
 
+  const names = () => {
+    if (!state.names) {
+      state.names = { resident: randomName(savedLang()), collector: randomName(savedLang()) }
+      save(state)
+    }
+    return state.names
+  }
+  const nameOf = (by: string, role: Role) => (by === ME_ID ? names()[role] : by)
+
   const pickupView = (p: StoredPost): Pickup => {
-    const { recycledAt: _, ...k } = pickupOf(p)
-    return { ...k, postId: p.id, collectorPickups: state.posts.filter((x) => x.pickup?.status === 'completed' && x.pickup.collector === k.collector).length }
+    const { recycledAt: _, by, ...k } = pickupOf(p)
+    return { ...k, postId: p.id, collector: nameOf(by, 'collector'), collectorPickups: state.posts.filter((x) => x.pickup?.status === 'completed' && x.pickup.by === by).length }
   }
 
   const view = (p: StoredPost, role: Role): Post => {
-    const { savedBy, pickup, address, ...rest } = p
+    const { savedBy, pickup, address, by, ...rest } = p
     const mine = isGiver(p, role)
     const collecting = isCollector(p, role)
+    const exact = mine || (collecting && pickup?.status !== 'waiting')
+    const near = { lat: approximate(p.lat), lng: approximate(p.lng) }
     return {
       ...rest,
-      address: mine || (collecting && pickup?.status !== 'waiting') ? address : undefined,
-      distM: distanceM(ME, p),
-      giverShares: state.posts.filter((x) => x.giver === p.giver).length,
+      ...(!exact && near),
+      address: exact ? address : undefined,
+      distM: distanceM(ME, near),
+      giver: nameOf(by, 'resident'),
+      giverShares: state.posts.filter((x) => x.by === by).length,
       saves: savedBy.length,
       saved: savedBy.includes(role),
       owner: mine ? 'me' : 'other',
@@ -124,6 +142,21 @@ export function localApi(): Api {
   }
 
   return {
+    hasAccount: () => state.names !== undefined,
+    wake: async () => {},
+    me: async (role) => ({ name: names()[role] }),
+    rename: (role, name) =>
+      update(() => {
+        need(name.trim() !== '' && name.trim().length <= MAX_NAME, 'INVALID_REQUEST')
+        names()[role] = name.trim()
+      }),
+    recoveryCode: () => null,
+    restore: async () => {
+      throw new ApiError('NO_ACCOUNT')
+    },
+    // everything here belongs to this browser's user, so there is nothing to lock
+    adminLocked: () => false,
+    unlockAdmin: async () => {},
     async classify(_photo, hint) {
       await new Promise((r) => setTimeout(r, 700))
       if (hint === 'unsure') return { status: 'unsure', confidence: 52 }
@@ -135,7 +168,7 @@ export function localApi(): Api {
     createPost: (role, d) =>
       update(() => {
         need(role === 'resident', 'WRONG_ROLE')
-        const post: StoredPost = { ...d, id: `n${Date.now()}`, giver: RESIDENT, createdAt: new Date().toISOString(), savedBy: [], status: 'posted' }
+        const post: StoredPost = { ...d, id: `n${Date.now()}`, by: ME_ID, createdAt: new Date().toISOString(), savedBy: [], status: 'posted' }
         state.posts.push(post)
         return view(post, role)
       }),
@@ -156,7 +189,7 @@ export function localApi(): Api {
         const p = find(id)
         need(p.status === 'posted', 'ALREADY_RESERVED')
         need(date >= today(), 'INVALID_DATE')
-        p.pickup = { date, time, message, status: p.door ? 'confirmed' : 'waiting', collector: COLLECTOR }
+        p.pickup = { date, time, message, status: p.titleKey ? 'confirmed' : 'waiting', by: ME_ID } // nobody is behind a sample post to accept
         p.status = 'reserved'
       }),
     confirmPickup: (role, id) =>
@@ -249,7 +282,7 @@ export function localApi(): Api {
     route: publicRoute,
     reset: () =>
       update(() => {
-        state = empty()
+        state = { ...empty(), names: state.names }
       }),
     addSamples: () =>
       update(() => {

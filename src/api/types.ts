@@ -37,6 +37,18 @@ export type GuideItem = { id: string; cat: Cat; material: Material; name: string
  * needs to know which one it is talking to. See docs/API.md.
  */
 export interface Api {
+  /** false until the first call that needs an account; that call creates one, without asking anything */
+  hasAccount(): boolean
+  /** gets a sleeping server going, without needing an account */
+  wake(): Promise<unknown>
+  me(role: Role): Promise<{ name: string }>
+  rename(role: Role, name: string): Promise<unknown>
+  /** moves the account to another device; null when the data only lives in this browser */
+  recoveryCode(): string | null
+  restore(code: string): Promise<unknown>
+  /** the admin calls (reviews, reset, addSamples) need the team's password first */
+  adminLocked(): boolean
+  unlockAdmin(password: string): Promise<unknown>
   classify(photo: string | null, hint: ClassifyHint): Promise<ClassifyResult>
   /** posted and reserved posts */
   feed(role: Role): Promise<Post[]>

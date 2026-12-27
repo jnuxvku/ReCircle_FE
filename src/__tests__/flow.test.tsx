@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { api } from '../api'
+import { today } from '../logic'
 
 // Leaflet needs a real layout engine; the map is covered by browser checks instead.
 vi.mock('../LiveMap', async (orig) => ({ ...(await orig<typeof import('../LiveMap')>()), LiveMap: () => null }))
@@ -17,7 +18,7 @@ afterEach(cleanup)
 
 describe('app flow', () => {
   it('opens on an empty feed, and deletes only after a second tap', async () => {
-    window.location.hash = '#/impact'
+    window.location.hash = '#/admin'
     const user = userEvent.setup()
     render(<App />)
     await user.click(await screen.findByText('Delete all data'))
@@ -82,13 +83,25 @@ describe('app flow', () => {
     expect(input.value).toBe('10.5')
   })
 
+  it('brings a request to the resident, who accepts it', async () => {
+    const { id } = await api.createPost('resident', { title: 'Jars', cat: 'recyclable', material: 'other', kg: 1, qty: 3, windowIdx: 0, door: true, photos: [], area: 'Hải Châu', address: '1 Lê Duẩn', lat: 16.07, lng: 108.2 })
+    await api.reserve('collector', id, { date: today(), time: '18:00' })
+    window.location.hash = '#/home'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByText('Pickup requests to accept: 1'))
+    await user.click(await screen.findByText('Accept this pickup'))
+    await waitFor(() => expect(screen.queryByText('Accept this pickup')).toBeNull())
+    expect((await api.pickups('collector')).find((p) => p.postId === id)?.status).toBe('confirmed')
+  })
+
   it('reserves the chosen day', async () => {
     window.location.hash = '#/reserve/p2'
     const user = userEvent.setup()
     const { container } = render(<App />)
     await screen.findByText('Pick a day')
     await user.click(container.querySelectorAll('.day')[2])
-    await user.click(screen.getByText('Confirm reservation'))
+    await user.click(screen.getByText('Request pickup'))
     expect(await screen.findByText('Upcoming · 1')).toBeTruthy()
   })
 })

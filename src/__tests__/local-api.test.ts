@@ -65,17 +65,31 @@ describe('local backend', () => {
     await expect(api.reserve('collector', 'p2', { date, time: '18:30' })).rejects.toMatchObject({ code: 'ALREADY_RESERVED' })
   })
 
-  it('waits for the giver on a hand-over', async () => {
-    const { id } = await api.createPost('resident', newPost(false))
+  it.each([true, false])('hides the address until the giver accepts (left at the door: %s)', async (door) => {
+    const { id } = await api.createPost('resident', newPost(door))
+    const seen = async () => (await api.feed('collector')).find((p) => p.id === id)
     await api.reserve('collector', id, { date: today(), time: '09:00' })
     await expect(api.completePickup('collector', id, done)).rejects.toMatchObject({ code: 'WRONG_STATUS' })
+    expect((await seen())?.address).toBeUndefined()
+    expect((await seen())?.lat).toBe(16.071)
     await api.confirmPickup('resident', id)
+    expect(await seen()).toMatchObject({ address: 'Lê Duẩn St, Hải Châu', lat: 16.0713 })
     await api.completePickup('collector', id, done)
   })
 
   it('finds every item on the "often confusing" chips, in each language', async () => {
     const names = { en: ['Foam boxes', 'Plastic bags', 'Cups & straws', 'Crab shells', 'Coconut shells', 'Greasy paper', 'Batteries', 'Diapers & masks'], vi: ['vo dua', 'Tã & khẩu trang'], ko: ['게 껍데기'] }
     for (const [lang, list] of Object.entries(names)) for (const q of list) expect(await api.guide(q, lang as 'en'), q).toHaveLength(1)
+  })
+
+  it('shows a new nickname on old posts, and keeps it when the data is deleted', async () => {
+    const { id } = await api.createPost('resident', newPost(true))
+    await api.rename('resident', ' Tester ')
+    expect((await api.feed('collector')).find((p) => p.id === id)?.giver).toBe('Tester')
+    await expect(api.rename('resident', ' ')).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+    await api.reset()
+    expect(await api.me('resident')).toEqual({ name: 'Tester' })
+    expect((await api.me('collector')).name).not.toBe('Tester')
   })
 
   it('remembers its state', async () => {
