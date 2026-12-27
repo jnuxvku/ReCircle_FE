@@ -83,6 +83,7 @@ npm test         # unit and flow tests (Vitest)
 
 `/pickups` shows 14 (collector) or 17 (resident) depending on the role. The role is chosen on the first screen and can be switched at the bottom of the Impact screen.
 Demo shortcuts on the snap screen: `1` normal result, `2` AI unsure, `3` not for pickup.
+Install on a phone: open the demo link, then use "Add to Home Screen" (iOS Safari) or "Install app" (Android Chrome). The app shell works offline; the map needs a connection.
 Maps use OpenStreetMap tiles (Leaflet), so the map needs an internet connection.
 To use the real backend, start ReCircle_BE and put `VITE_API_URL=http://localhost:8080` in `.env.local`; see `docs/API.md`.
 The app starts empty and every number comes from real use. At the bottom of the Impact screen, "Add sample posts" fills it for a presentation and "Delete all data" empties it. **With a backend, both act on the server's data for everyone.**
