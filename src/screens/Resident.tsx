@@ -297,7 +297,7 @@ export function Account() {
       <div className="cols">
         <div className="col">
           <div className="giver">
-            <span className="avatar">{initials(name)}</span>
+            <span className="avatar"><Mascot /></span>
             <span><b>{name}</b><small className="muted block">{t(`role.${role}`)}</small></span>
           </div>
           <p className="label">{t('role.now')}</p>

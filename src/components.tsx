@@ -19,13 +19,11 @@ import {
   Sprout,
   Trash2,
   Truck,
-  User,
   X,
 } from 'lucide-react'
 import { LANGS, useI18n } from './i18n'
 import { Mascot } from './Mascot'
 import { useStore } from './store'
-import { initials } from './nickname'
 import type { Key } from './i18n/en'
 import type { Cat, Material, Post, Role } from './data'
 
@@ -244,15 +242,15 @@ export function RoleSwitch() {
   )
 }
 
-/** The way to the account page: the user's initials, marked with the current role. */
+/** The way to the account page: the character, marked with the current role. */
 function MeButton({ className = '' }: { className?: string }) {
   const { t } = useI18n()
-  const { role, data } = useStore()
+  const { role } = useStore()
   const nav = useNavigate()
   const Icon = role === 'collector' ? Truck : Package
   return (
     <button type="button" className={`me-btn ${className}`} aria-label={`${t('account.title')} · ${t(`role.${role}`)}`} onClick={() => nav('/account')}>
-      <span className="avatar">{data ? initials(data.name) : <User size={16} />}</span>
+      <span className="avatar"><Mascot /></span>
       <i className="me-role"><Icon size={10} /></i>
     </button>
   )
