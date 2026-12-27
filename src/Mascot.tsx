@@ -8,7 +8,7 @@ import type { Cat } from './data'
 export type MascotState = 'default' | 'hello' | 'ai' | 'waiting' | 'pickup' | 'done' | 'hazard' | 'empty' | 'recyclable' | 'food' | 'other'
 
 const INK = '#111'
-const COLOR: Partial<Record<MascotState, string>> = { recyclable: 'var(--blue)', food: 'var(--orange)', other: '#6b7280' }
+const COLOR: Partial<Record<MascotState, string>> = { recyclable: 'var(--blue)', food: 'var(--orange)', other: '#6b7280', empty: '#a3aab2' }
 
 const line = (d: string, width: number, stroke = INK) => <path d={d} fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
 

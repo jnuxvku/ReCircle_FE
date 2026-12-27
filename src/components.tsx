@@ -381,3 +381,13 @@ export function dotHtml(kind: 'me' | 'dropoff' | 'start' | 'end' | 'stop', n?: n
   return `<span class="stop-pin">${n ?? ''}</span>`
 }
 
+/** The first photo of a post in a list, or its material when there is no photo */
+export function PostThumb({ post, size = '', icon = 22 }: { post: Post; size?: '' | 'sm' | 'xs'; icon?: number }) {
+  const [broken, setBroken] = useState(false)
+  const src = post.photos?.[0]
+  return (
+    <span className={`thumb ${size}`}>
+      {src && !broken ? <img className="thumb-img" src={src} alt="" loading="lazy" onError={() => setBroken(true)} /> : <MaterialIcon material={post.material} size={icon} />}
+    </span>
+  )
+}

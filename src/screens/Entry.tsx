@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Minus, Plus, Recycle, Search, ShieldCheck, Zap } from 'lucide-react'
-import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
+import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, PostThumb, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
 import { Empty, Mascot, catMascot } from '../Mascot'
 import { PhotoPicker } from '../PhotoPicker'
@@ -11,7 +11,7 @@ import { useI18n, type Lang } from '../i18n'
 import { useData, useStore, type Draft } from '../store'
 import { agoText, distText, fileToDataUrl, materialFor, materialText, postTitle } from '../helpers'
 import { api, type ClassifyHint, type Guess, type Names } from '../api'
-import { WINDOWS, co2Of, roundKg, type Cat, type Material, type Post, type Role } from '../data'
+import { DEFAULT_WINDOW, co2Of, halfHours, roundKg, type Cat, type Material, type Post, type Role } from '../data'
 import { cleanDecimal } from '../logic'
 import type { Key } from '../i18n/en'
 
@@ -66,7 +66,7 @@ export function PostRow({ post, onClick, active }: { post: Post; onClick: () => 
   const fav = post.saved
   return (
     <button type="button" className={`post-row${active ? ' active' : ''}`} onClick={onClick}>
-      <span className="thumb"><MaterialIcon material={post.material} size={30} /></span>
+      <PostThumb post={post} icon={30} />
       <span className="pr-main">
         <b className="pr-title">{postTitle(post, t)}</b>
         <small className="muted">{post.area} · {agoText(post, t)}</small>
@@ -169,7 +169,7 @@ export function Home() {
             />
             {focused && (
               <button type="button" className="map-card" onClick={() => nav(`/post/${focused.id}`)}>
-                <span className="thumb sm"><MaterialIcon material={focused.material} size={20} /></span>
+                <PostThumb key={focused.id} post={focused} size="sm" icon={20} />
                 <span><b>{postTitle(focused, t)}</b><small className="muted">≈ {focused.kg} kg · {distText(focused.distM)}</small></span>
               </button>
             )}
@@ -475,7 +475,7 @@ export function WritePost() {
   const [qty, setQty] = useState(String(draft.qty))
   const [kg, setKg] = useState(String(draft.kg))
   const [kgTyped, setKgTyped] = useState(false)
-  const [win, setWin] = useState(0)
+  const [win, setWin] = useState(DEFAULT_WINDOW)
   const [spot, setSpot] = useState<Spot | null>(null)
   const valid = spot !== null && title.trim() !== '' && Number(qty) >= 1 && Number(kg) >= 0.01
   return (
@@ -488,7 +488,7 @@ export function WritePost() {
           disabled={!valid || busy}
           onClick={async () => {
             if (!spot) return
-            const body = { title: title.trim(), cat: draft.cat, material: draft.material, qty: Number(qty), kg: Number(kg), windowIdx: win, door, photos, ...spot }
+            const body = { title: title.trim(), cat: draft.cat, material: draft.material, qty: Number(qty), kg: Number(kg), windowIdx: 0, windowFrom: win.from, windowTo: win.to, door, photos, ...spot }
             if (!(await act('resident', () => api.createPost('resident', body)))) return
             startDraft(null)
             setPhoto(null)
@@ -537,12 +537,22 @@ export function WritePost() {
           </div>
         </div>
         <div className="col">
-          <label className="field">
+          <div className="field">
             <span>{t('write.fWindow')}</span>
-            <select value={win} onChange={(e) => setWin(Number(e.target.value))}>
-              {WINDOWS.map((w, i) => <option key={w.key} value={i}>{t(w.key)}</option>)}
-            </select>
-          </label>
+            <div className="window-row">
+              <select aria-label={t('write.from')} value={win.from} onChange={(e) => {
+                const from = e.target.value
+                setWin({ from, to: win.to > from ? win.to : halfHours(from, '23:30')[1] })
+              }}>
+                {halfHours('05:00', '22:30').map((x) => <option key={x}>{x}</option>)}
+              </select>
+              <span aria-hidden>–</span>
+              <select aria-label={t('write.to')} value={win.to} onChange={(e) => setWin({ ...win, to: e.target.value })}>
+                {halfHours(win.from, '23:00').slice(1).map((x) => <option key={x}>{x}</option>)}
+              </select>
+            </div>
+            <small className="muted">{t('write.windowHint')}</small>
+          </div>
           <AddressField label={t('write.fSpot')} spot={spot} onChange={setSpot} />
           <p className="note"><ShieldCheck size={14} /> {t('write.approx')}</p>
           <div className="row between toggle-row">

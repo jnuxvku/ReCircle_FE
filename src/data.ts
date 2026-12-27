@@ -28,6 +28,9 @@ export type Post = {
   kg: number
   qty: number
   windowIdx: number
+  /** HH:mm; older posts have only `windowIdx` */
+  windowFrom?: string
+  windowTo?: string
   door: boolean
   saves: number
   saved: boolean
@@ -91,9 +94,18 @@ export const DROPOFFS = [
   { id: 'd2', nameKey: 'guide.d2' as Key, subKey: 'guide.d2s' as Key, lat: 16.064, lng: 108.1954 },
 ]
 
-/** Pickup windows a giver can offer, and the times a collector can pick in each. */
-export const WINDOWS: { key: Key; hours: string; slots: string[] }[] = [
-  { key: 'write.window1', hours: '17:00 – 20:00', slots: ['17:00', '17:30', '18:00', '18:30', '19:00', '19:30'] },
-  { key: 'write.window2', hours: '08:00 – 11:00', slots: ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30'] },
-  { key: 'write.window3', hours: '09:00 – 20:00', slots: ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00'] },
-]
+/** The hours of every day in which a giver takes pickups */
+export type Window = { from: string; to: string }
+export const DEFAULT_WINDOW: Window = { from: '08:00', to: '21:00' }
+/** What older posts offered; they only have a `windowIdx` */
+const OLD_WINDOWS: Window[] = [{ from: '17:00', to: '20:00' }, { from: '08:00', to: '11:00' }, { from: '09:00', to: '20:00' }]
+export const windowOf = (p: Pick<Post, 'windowIdx' | 'windowFrom' | 'windowTo'>): Window =>
+  p.windowFrom && p.windowTo ? { from: p.windowFrom, to: p.windowTo } : OLD_WINDOWS[p.windowIdx] ?? DEFAULT_WINDOW
+
+/** Every half hour from one time to another, both included */
+export function halfHours(from: string, to: string): string[] {
+  const out: string[] = []
+  const min = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))
+  for (let m = Math.ceil(min(from) / 30) * 30; m <= min(to); m += 30) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+  return out
+}

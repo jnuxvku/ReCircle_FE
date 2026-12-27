@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bell, Camera, Check, Copy, Leaf, Recycle, Search, ShieldCheck, Truck, User, Home as HomeIcon } from 'lucide-react'
-import { Btn, CatBadge, Chip, MaterialIcon, RoleCards, Screen, Toast, useToast } from '../components'
+import { Btn, CatBadge, Chip, MaterialIcon, PostThumb, RoleCards, Screen, Toast, useToast } from '../components'
 import { Empty, Mascot, catMascot } from '../Mascot'
 import { useI18n } from '../i18n'
 import { MAX_NAME, initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, postTitle } from '../helpers'
 import { api, type GuideItem, type ReviewQueue } from '../api'
-import { co2Of, roundKg, type Cat, type Pickup, type Post, type Status } from '../data'
+import { co2Of, roundKg, windowOf, type Cat, type Pickup, type Post, type Status } from '../data'
 import { clock } from '../logic'
 import { ChangeTimeSheet } from '../when'
 import type { Key } from '../i18n/en'
@@ -88,7 +88,7 @@ export function MyShares() {
         {list.map((p) => (
           <article key={p.id} className="card share" onClick={() => (tab === 'done' ? nav(`/picked-up/${p.id}`) : undefined)}>
             <div className="row gap start">
-              <span className="thumb sm"><MaterialIcon material={p.material} size={22} /></span>
+              <PostThumb post={p} size="sm" />
               <span className="grow">
                 <b>{postTitle(p, t)}</b>
                 <span className="row gap"><CatBadge cat={p.cat} /><small className="muted">{t('shares.posted2', { t: agoText(p, t) })}</small></span>
@@ -138,7 +138,7 @@ export function MyShares() {
     </Screen>
     {change?.pickup && (
       <ChangeTimeSheet
-        windowIdx={change.windowIdx}
+        window={windowOf(change)}
         current={change.pickup}
         busy={busy}
         onClose={closeSheet}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, Lock, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, X } from 'lucide-react'
-import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
+import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, PostThumb, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { Empty, Mascot } from '../Mascot'
 import { PhotoPicker } from '../PhotoPicker'
@@ -12,7 +12,7 @@ import { initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, distText, postDesc, postTitle } from '../helpers'
 import { api, type Place, type Route } from '../api'
-import { DROPOFFS, WINDOWS, co2Of, roundKg, type Sorted } from '../data'
+import { DEFAULT_WINDOW, DROPOFFS, co2Of, roundKg, windowOf, type Sorted } from '../data'
 import { DealerButton, useDealer } from '../dealers'
 import type { Key } from '../i18n/en'
 import { WhenPicker, firstWhen, isOpen } from '../when'
@@ -144,7 +144,7 @@ export function MapScreen() {
             <>
               {focused && (
                 <button type="button" className="map-card" onClick={() => nav(`/post/${focused.id}`)}>
-                  <span className="thumb sm"><MaterialIcon material={focused.material} size={22} /></span>
+                  <PostThumb key={focused.id} post={focused} size="sm" />
                   <span className="mc-tx">
                     <b>{postTitle(focused, t)}</b>
                     <small className="muted">{focused.area} · {distText(focused.distM)} · {agoText(focused, t)}</small>
@@ -234,7 +234,7 @@ export function PostDetail() {
           <p className="desc">{postDesc(p, t)}</p>
           <dl className="facts">
             <div><dt>{t('detail.qty')}</dt><dd>{p.qty} {t('write.pcs')} · ≈ {p.kg} kg</dd></div>
-            <div><dt>{t('detail.window')}</dt><dd>{t(WINDOWS[p.windowIdx].key)}</dd></div>
+            <div><dt>{t('detail.window')}</dt><dd>{t('write.daily', { w: `${windowOf(p).from} – ${windowOf(p).to}` })}</dd></div>
             <div><dt>{t('detail.type')}</dt><dd>{t(p.door ? 'detail.leftDoor' : 'detail.hand')}</dd></div>
             <div><dt>{t('detail.distance')}</dt><dd>{t('detail.fromYou', { d: distText(p.distM) })}</dd></div>
           </dl>
@@ -255,7 +255,7 @@ export function Reserve() {
   const { id } = useParams()
   const { getPost, act, busy } = useStore()
   const p = getPost(id ?? '')
-  const [when, setWhen] = useState(() => firstWhen(p?.windowIdx ?? 0))
+  const [when, setWhen] = useState(() => firstWhen(p ? windowOf(p) : DEFAULT_WINDOW))
   const [msg, setMsg] = useState('')
   if (!p) return <Screen back title="">—</Screen>
   return (
@@ -265,7 +265,7 @@ export function Reserve() {
       title={t('reserve.title')}
       footer={
         <Btn
-          disabled={busy || p.status !== 'posted' || p.owner === 'me' || !isOpen(p.windowIdx, when)}
+          disabled={busy || p.status !== 'posted' || p.owner === 'me' || !isOpen(windowOf(p), when)}
           onClick={async () => {
             const body = { ...when, message: msg.trim() || undefined }
             nav((await act('collector', () => api.reserve('collector', p.id, body))) ? '/pickups' : '/home')
@@ -278,10 +278,10 @@ export function Reserve() {
       <div className="cols">
         <div className="col">
           <div className="card mini">
-            <span className="thumb sm"><MaterialIcon material={p.material} size={22} /></span>
+            <PostThumb post={p} size="sm" />
             <span><b>{postTitle(p, t)}</b><span className="row gap"><CatBadge cat={p.cat} /><small className="muted">{p.area} · {distText(p.distM)}</small></span></span>
           </div>
-          <WhenPicker windowIdx={p.windowIdx} value={when} onChange={setWhen} />
+          <WhenPicker window={windowOf(p)} value={when} onChange={setWhen} />
         </div>
         <div className="col">
           <label className="field">
@@ -412,6 +412,7 @@ export function CollectorPickups() {
         {list.map((x) => (
           <button key={x.postId} type="button" className="pk-row" onClick={() => nav(x.status === 'completed' ? `/picked-up/${x.postId}` : tab === 'today' && x.status === 'confirmed' ? `/pickup/${x.postId}/complete` : `/post/${x.postId}`)}>
             <span className="pk-time"><b>{x.time}</b><small className="muted">{dayText(x.date, t)}</small></span>
+            <PostThumb post={x.post} size="sm" />
             <span className="pk-main">
               <b>{postTitle(x.post, t)}</b>
               <small className="muted">{x.post.address ?? x.post.area} · {distText(x.post.distM)} · {x.post.door ? t('pickups.door') : t('pickups.hand')}</small>
@@ -470,7 +471,7 @@ export function CompletePickup() {
       <div className="cols">
         <div className="col">
           <div className="card mini">
-            <span className="thumb sm"><MaterialIcon material={p.material} size={22} /></span>
+            <PostThumb post={p} size="sm" />
             <span><b>{postTitle(p, t)}</b><small className="muted block">{p.giver} · {p.address ?? p.area}</small></span>
           </div>
           <p className="label">{t('complete.photo')}</p>
@@ -570,7 +571,7 @@ export function DropOff() {
           <ul className="split">
             {finals.map(({ r, final }) => (
               <li key={r.post.id}>
-                <span className="thumb xs"><MaterialIcon material={r.post.material} size={14} /></span>
+                <PostThumb post={r.post} size="xs" icon={14} />
                 <span className="grow">{postTitle(r.post, t)}</span>
                 {weighed && <small className="muted">{r.kg} →</small>} <b className="green">{roundKg(final)} kg</b>
               </li>

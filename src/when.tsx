@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Btn } from './components'
-import { WINDOWS } from './data'
+import { halfHours, type Window } from './data'
 import { dayText } from './helpers'
 import { useI18n } from './i18n'
 import type { Key } from './i18n/en'
@@ -12,49 +12,54 @@ const DAY_KEYS: Key[] = ['day.sun', 'day.mon', 'day.tue', 'day.wed', 'day.thu', 
 
 const nextDays = () => [0, 1, 2, 3].map((i) => addDays(today(), i))
 
-/** Times of a window that are still to come on that day. */
-const openSlots = (windowIdx: number, date: string) =>
-  WINDOWS[windowIdx].slots.filter((s) => date > today() || (date === today() && s > clock(new Date().toISOString())))
+const isAhead = (w: When) => w.date > today() || (w.date === today() && w.time > clock(new Date().toISOString()))
 
-/** The middle of the first day that still has times, or its first time when the middle has passed. */
-export function firstWhen(windowIdx: number): When {
-  const date = nextDays().find((d) => openSlots(windowIdx, d).length > 0)!
-  const open = openSlots(windowIdx, date)
-  const middle = WINDOWS[windowIdx].slots[2]
-  return { date, time: open.includes(middle) ? middle : open[0] }
+/** Every half hour of the window that is still to come on that day. */
+const openSlots = (w: Window, date: string) => halfHours(w.from, w.to).filter((time) => isAhead({ date, time }))
+
+/** The next half hour the giver offers. */
+export function firstWhen(w: Window): When {
+  const date = nextDays().find((d) => openSlots(w, d).length > 0) ?? addDays(today(), 1)
+  return { date, time: openSlots(w, date)[0] ?? w.from }
 }
 
-export const isOpen = (windowIdx: number, when: When) => openSlots(windowIdx, when.date).includes(when.time)
+/** Any minute is fine, as long as it is in the window and still to come. */
+export const isOpen = (w: Window, when: When) => when.time >= w.from && when.time <= w.to && isAhead(when)
 
 /** Day and time buttons, within the window the giver offered. */
-export function WhenPicker({ windowIdx, value, onChange }: { windowIdx: number; value: When; onChange: (w: When) => void }) {
+export function WhenPicker({ window: w, value, onChange }: { window: Window; value: When; onChange: (w: When) => void }) {
   const { t } = useI18n()
-  const open = openSlots(windowIdx, value.date)
+  const open = openSlots(w, value.date)
   return (
     <>
       <p className="label">{t('reserve.day')}</p>
       <div className="days">
         {nextDays().map((d) => (
-          <button key={d} type="button" className={`day${value.date === d ? ' on' : ''}`} aria-pressed={value.date === d} disabled={openSlots(windowIdx, d).length === 0} onClick={() => onChange({ ...value, date: d })}>
+          <button key={d} type="button" className={`day${value.date === d ? ' on' : ''}`} aria-pressed={value.date === d} disabled={openSlots(w, d).length === 0} onClick={() => onChange(isOpen(w, { ...value, date: d }) ? { ...value, date: d } : { date: d, time: openSlots(w, d)[0] })}>
             <small>{d === today() ? t('reserve.today') : t(DAY_KEYS[weekday(d)])}</small>
             <b>{Number(d.slice(8))}</b>
           </button>
         ))}
       </div>
-      <div className="row between"><p className="label">{t('reserve.time')}</p><small className="muted">{t('reserve.window', { w: WINDOWS[windowIdx].hours })}</small></div>
+      <div className="row between"><p className="label">{t('reserve.time')}</p><small className="muted">{t('reserve.window', { w: `${w.from} – ${w.to}` })}</small></div>
       <div className="slots">
-        {WINDOWS[windowIdx].slots.map((s) => (
-          <button key={s} type="button" disabled={!open.includes(s)} className={`slot${value.time === s && open.includes(s) ? ' on' : ''}`} aria-pressed={value.time === s} onClick={() => onChange({ ...value, time: s })}>{s}</button>
+        {open.map((s) => (
+          <button key={s} type="button" className={`slot${value.time === s ? ' on' : ''}`} aria-pressed={value.time === s} onClick={() => onChange({ ...value, time: s })}>{s}</button>
         ))}
       </div>
+      <label className="row between own-time">
+        <span>{t('reserve.own')}</span>
+        <input type="time" value={value.time} min={w.from} max={w.to} onChange={(e) => onChange({ ...value, time: e.target.value })} />
+      </label>
+      {!isOpen(w, value) && <p className="note" role="alert">{t('reserve.notOpen', { w: `${w.from} – ${w.to}` })}</p>}
     </>
   )
 }
 
 /** Asks for the new day and time of a pickup. */
-export function ChangeTimeSheet({ windowIdx, current, busy, onSave, onClose }: { windowIdx: number; current: When; busy: boolean; onSave: (w: When) => void; onClose: () => void }) {
+export function ChangeTimeSheet({ window: w, current, busy, onSave, onClose }: { window: Window; current: When; busy: boolean; onSave: (w: When) => void; onClose: () => void }) {
   const { t } = useI18n()
-  const [when, setWhen] = useState<When>(() => (nextDays().includes(current.date) && openSlots(windowIdx, current.date).length > 0 ? current : firstWhen(windowIdx)))
+  const [when, setWhen] = useState<When>(() => (nextDays().includes(current.date) && isOpen(w, current) ? current : firstWhen(w)))
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', key)
@@ -67,8 +72,8 @@ export function ChangeTimeSheet({ windowIdx, current, busy, onSave, onClose }: {
         <span className="grab" />
         <h2>{t('shares.changeTime')}</h2>
         <p className="muted">{t('when.now', { when: `${dayText(current.date, t)} ${current.time}` })}</p>
-        <WhenPicker windowIdx={windowIdx} value={when} onChange={setWhen} />
-        <Btn disabled={busy || same || !isOpen(windowIdx, when)} onClick={() => onSave(when)}>{t('when.save')}</Btn>
+        <WhenPicker window={w} value={when} onChange={setWhen} />
+        <Btn disabled={busy || same || !isOpen(w, when)} onClick={() => onSave(when)}>{t('when.save')}</Btn>
         <Btn variant="text" onClick={onClose}>{t('common.close')}</Btn>
       </div>
     </div>
