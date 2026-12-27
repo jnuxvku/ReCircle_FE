@@ -20,15 +20,33 @@ export function MapScreen() {
   const nav = useNavigate()
   const [params] = useSearchParams()
   const dropMode = params.get('dropoff') === '1'
-  const { selected, setSelected, act, busy, me, locate } = useStore()
+  const { selected, setSelected, act, busy, me, meKnown, locate } = useStore()
   const { text: note, show } = useToast()
   const [q, setQ] = useState('')
   const [place, setPlace] = useState<Place | null>(null)
-  const [center, setCenter] = useState<LatLng | null>(null)
+  const home: LatLng | null = meKnown && !dropMode ? [me.lat, me.lng] : null
+  const [center, setCenter] = useState(home)
   const [located, setLocated] = useState(0)
   useEffect(() => {
     if (located) setCenter([me.lat, me.lng])
   }, [located, me])
+  // Open around the user. Drop-off points are spread over the city, so that map stays wide.
+  useEffect(() => {
+    if (dropMode) return
+    // an answer that comes late must not pull the map away from someone already using it
+    let free = true
+    const stop = () => {
+      free = false
+    }
+    window.addEventListener('pointerdown', stop)
+    void locate().then((problem) => {
+      if (free && !problem) setLocated((n) => n + 1)
+    })
+    return () => {
+      stop()
+      window.removeEventListener('pointerdown', stop)
+    }
+  }, [dropMode, locate])
   const found = usePlaces(place ? '' : q)
   const { feed } = useData()
   const [filter, setFilter] = useState<'all' | 'recyclable' | 'food' | 'other' | '2kg' | 'now' | 'near'>('all')
@@ -80,7 +98,7 @@ export function MapScreen() {
   return (
     <Screen className="mapscreen" footer={undefined}>
       <div className="map-top">
-        <div className="searchbar"><Search size={18} /><input value={q} placeholder={t('map.search')} aria-label={t('map.search')} onChange={(e) => { setQ(e.target.value); setPlace(null) }} />{q && <button type="button" className="icon-btn bare" aria-label={t('common.close')} onClick={() => { setQ(''); setPlace(null); setCenter(null) }}><X size={18} /></button>}<button type="button" className={`icon-btn bare${moreFilters ? ' on' : ''}`} aria-pressed={moreFilters} aria-label="Filters" onClick={() => setMoreFilters((v) => !v)}><SlidersHorizontal size={18} /></button></div>
+        <div className="searchbar"><Search size={18} /><input value={q} placeholder={t('map.search')} aria-label={t('map.search')} onChange={(e) => { setQ(e.target.value); setPlace(null) }} />{q && <button type="button" className="icon-btn bare" aria-label={t('common.close')} onClick={() => { setQ(''); setPlace(null); setCenter(home) }}><X size={18} /></button>}<button type="button" className={`icon-btn bare${moreFilters ? ' on' : ''}`} aria-pressed={moreFilters} aria-label="Filters" onClick={() => setMoreFilters((v) => !v)}><SlidersHorizontal size={18} /></button></div>
         {!place && q.trim().length > 1 && <PlaceList found={found} onPick={(p) => { setPlace(p); setQ(p.name); setCenter(toLatLng(p)) }} />}
         {dropMode ? (
           <p className="map-hint"><MapPin size={14} /> {t('map.dropoffTitle')}</p>
@@ -101,7 +119,7 @@ export function MapScreen() {
         )}
       </div>
       <MapCanvas className="map-full">
-        <LiveMap markers={place ? [...markers, { id: 'place', at: toLatLng(place), html: dotHtml('dropoff'), label: place.name }] : markers} fit={center ? [center] : undefined} />
+        <LiveMap markers={place ? [...markers, { id: 'place', at: toLatLng(place), html: dotHtml('dropoff'), label: place.name }] : markers} fit={center ? [center] : undefined} refit={located} />
         <button
           type="button"
           className="locate"

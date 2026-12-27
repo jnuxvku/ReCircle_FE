@@ -72,11 +72,13 @@ type Props = {
   circle?: { center: LatLng; radius: number }
   /** points to fit in view; falls back to the whole Da Nang sample area */
   fit?: LatLng[]
+  /** change it to frame the same points again after the map was moved */
+  refit?: number
   interactive?: boolean
   zoom?: number
 }
 
-export function LiveMap({ markers = [], line, circle, fit, interactive = true, zoom }: Props) {
+export function LiveMap({ markers = [], line, circle, fit, refit, interactive = true, zoom }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const layer = useRef<L.LayerGroup | null>(null)
@@ -134,7 +136,7 @@ export function LiveMap({ markers = [], line, circle, fit, interactive = true, z
     if (fit && fit.length > 1) m.fitBounds(L.latLngBounds(fit), { padding: [40, 40], animate: false, maxZoom: 15 })
     else if (fit && fit.length === 1) m.setView(fit[0], zoom ?? 15, { animate: false })
     else m.fitBounds(DEFAULT_BOUNDS, { animate: false })
-  }, [fitKey, zoom])
+  }, [fitKey, refit, zoom])
 
   return <div ref={el} className="live-map" />
 }
