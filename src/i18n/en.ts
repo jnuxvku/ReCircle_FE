@@ -131,9 +131,12 @@ const en = {
   'write.door': 'Leave it at the door',
   'write.doorSub': 'Collector picks up without meeting you',
   'write.submit': 'Post for free',
-  'write.window1': 'Today – Sat · 17:00 – 20:00',
-  'write.window2': 'Tomorrow · 08:00 – 11:00',
-  'write.window3': 'This weekend · all day',
+  'write.daily': 'Every day {w}',
+  'write.from': 'From',
+  'write.to': 'To',
+  'write.windowHint': 'Collectors pick a time from now on, within these hours of any day.',
+  'reserve.own': 'Enter a time',
+  'reserve.notOpen': 'Choose a time from now on, between {w}.',
   'write.pcs': 'pcs',
 
   // map

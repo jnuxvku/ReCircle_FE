@@ -8,7 +8,7 @@ import { MAX_NAME, initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, postTitle } from '../helpers'
 import { api, type GuideItem, type ReviewQueue } from '../api'
-import { co2Of, roundKg, type Cat, type Pickup, type Post, type Status } from '../data'
+import { co2Of, roundKg, windowOf, type Cat, type Pickup, type Post, type Status } from '../data'
 import { clock } from '../logic'
 import { ChangeTimeSheet } from '../when'
 import type { Key } from '../i18n/en'
@@ -138,7 +138,7 @@ export function MyShares() {
     </Screen>
     {change?.pickup && (
       <ChangeTimeSheet
-        windowIdx={change.windowIdx}
+        window={windowOf(change)}
         current={change.pickup}
         busy={busy}
         onClose={closeSheet}

@@ -18,7 +18,10 @@ export type NewPost = {
   material: Material
   kg: number
   qty: number
+  /** kept for servers that do not know `windowFrom` and `windowTo` yet */
   windowIdx: number
+  windowFrom?: string
+  windowTo?: string
   door: boolean
   area: string
   address: string

@@ -12,7 +12,7 @@ import { initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, distText, postDesc, postTitle } from '../helpers'
 import { api, type Place, type Route } from '../api'
-import { DROPOFFS, WINDOWS, co2Of, roundKg, type Sorted } from '../data'
+import { DEFAULT_WINDOW, DROPOFFS, co2Of, roundKg, windowOf, type Sorted } from '../data'
 import { DealerButton, useDealer } from '../dealers'
 import type { Key } from '../i18n/en'
 import { WhenPicker, firstWhen, isOpen } from '../when'
@@ -234,7 +234,7 @@ export function PostDetail() {
           <p className="desc">{postDesc(p, t)}</p>
           <dl className="facts">
             <div><dt>{t('detail.qty')}</dt><dd>{p.qty} {t('write.pcs')} · ≈ {p.kg} kg</dd></div>
-            <div><dt>{t('detail.window')}</dt><dd>{t(WINDOWS[p.windowIdx].key)}</dd></div>
+            <div><dt>{t('detail.window')}</dt><dd>{t('write.daily', { w: `${windowOf(p).from} – ${windowOf(p).to}` })}</dd></div>
             <div><dt>{t('detail.type')}</dt><dd>{t(p.door ? 'detail.leftDoor' : 'detail.hand')}</dd></div>
             <div><dt>{t('detail.distance')}</dt><dd>{t('detail.fromYou', { d: distText(p.distM) })}</dd></div>
           </dl>
@@ -255,7 +255,7 @@ export function Reserve() {
   const { id } = useParams()
   const { getPost, act, busy } = useStore()
   const p = getPost(id ?? '')
-  const [when, setWhen] = useState(() => firstWhen(p?.windowIdx ?? 0))
+  const [when, setWhen] = useState(() => firstWhen(p ? windowOf(p) : DEFAULT_WINDOW))
   const [msg, setMsg] = useState('')
   if (!p) return <Screen back title="">—</Screen>
   return (
@@ -265,7 +265,7 @@ export function Reserve() {
       title={t('reserve.title')}
       footer={
         <Btn
-          disabled={busy || p.status !== 'posted' || p.owner === 'me' || !isOpen(p.windowIdx, when)}
+          disabled={busy || p.status !== 'posted' || p.owner === 'me' || !isOpen(windowOf(p), when)}
           onClick={async () => {
             const body = { ...when, message: msg.trim() || undefined }
             nav((await act('collector', () => api.reserve('collector', p.id, body))) ? '/pickups' : '/home')
@@ -281,7 +281,7 @@ export function Reserve() {
             <PostThumb post={p} size="sm" />
             <span><b>{postTitle(p, t)}</b><span className="row gap"><CatBadge cat={p.cat} /><small className="muted">{p.area} · {distText(p.distM)}</small></span></span>
           </div>
-          <WhenPicker windowIdx={p.windowIdx} value={when} onChange={setWhen} />
+          <WhenPicker window={windowOf(p)} value={when} onChange={setWhen} />
         </div>
         <div className="col">
           <label className="field">

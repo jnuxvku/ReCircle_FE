@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import { api } from '../api'
+import { windowOf } from '../data'
 import { addDays, today } from '../logic'
 import { firstWhen, isOpen } from '../when'
 
@@ -22,13 +23,29 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-it('offers only times that are still to come', () => {
-  expect(firstWhen(0)).toEqual({ date: '2026-09-23', time: '18:00' })
+const evening = { from: '17:00', to: '20:00' }
+
+it('starts at the next half hour the giver offers', () => {
+  expect(firstWhen({ from: '08:00', to: '21:00' })).toEqual({ date: '2026-09-23', time: '12:30' })
+  expect(firstWhen(evening)).toEqual({ date: '2026-09-23', time: '17:00' })
   at('18:10')
-  expect(isOpen(0, { date: today(), time: '18:00' })).toBe(false)
-  expect(firstWhen(0)).toEqual({ date: '2026-09-23', time: '18:30' })
+  expect(firstWhen(evening)).toEqual({ date: '2026-09-23', time: '18:30' })
   at('21:00')
-  expect(firstWhen(0)).toEqual({ date: '2026-09-24', time: '18:00' })
+  expect(firstWhen(evening)).toEqual({ date: '2026-09-24', time: '17:00' })
+})
+
+it('takes any minute in the window that is still to come', () => {
+  at('18:10')
+  expect(isOpen(evening, { date: today(), time: '18:10' })).toBe(false)
+  expect(isOpen(evening, { date: today(), time: '18:11' })).toBe(true)
+  expect(isOpen(evening, { date: today(), time: '20:01' })).toBe(false)
+  expect(isOpen(evening, { date: today(), time: '' })).toBe(false)
+  expect(isOpen(evening, { date: addDays(today(), 1), time: '17:05' })).toBe(true)
+})
+
+it('keeps the hours of older posts', () => {
+  expect(windowOf({ windowIdx: 1 })).toEqual({ from: '08:00', to: '11:00' })
+  expect(windowOf({ windowIdx: 0, windowFrom: '09:30', windowTo: '21:00' })).toEqual({ from: '09:30', to: '21:00' })
 })
 
 it('asks for the new day and time before changing a pickup', async () => {
