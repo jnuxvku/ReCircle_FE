@@ -396,7 +396,8 @@ small { font-size: 13px; }
 .split li { display: flex; gap: 8px; align-items: center; padding: 8px 0; font-size: 14px; }
 
 /* ---------- map placeholder for desktop top nav ---------- */
-.logo-mark { width: 32px; height: 32px; border-radius: 9px; background: var(--mint); color: var(--green); display: grid; place-items: center; }
+.logo-mark { width: 32px; height: 32px; display: grid; place-items: center; }
+.logo-mark img { display: block; width: 32px; height: 32px; }
 
 /* =========================================================
    Web (>= 768px): top navigation, side margins, up to 1240px of content
