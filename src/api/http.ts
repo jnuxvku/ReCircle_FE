@@ -132,7 +132,7 @@ export function httpApi(base: string): Api {
       role === 'collector' ? (await call<PickupWithPost[]>('GET', '/pickups', { role })).map((p) => ({ ...p, post: withPhotos(p.post) })) : [],
     reserve: (role, id, body) => call('POST', `/posts/${at(id)}/reserve`, { role, body }),
     confirmPickup: (role, id) => call('POST', `/pickups/${at(id)}/confirm`, { role }),
-    reschedule: (role, id, time) => call('PATCH', `/pickups/${at(id)}`, { role, body: { time } }),
+    reschedule: (role, id, when) => call('PATCH', `/pickups/${at(id)}`, { role, body: when }),
     cancelPickup: (role, id) => call('DELETE', `/pickups/${at(id)}`, { role }),
     completePickup: (role, id, body) => call('POST', `/pickups/${at(id)}/complete`, { role, body }),
     thank: (role, id, tag) => call('POST', `/pickups/${at(id)}/thanks`, { role, body: { tag } }),

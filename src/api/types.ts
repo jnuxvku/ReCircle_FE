@@ -63,7 +63,7 @@ export interface Api {
   pickups(role: Role): Promise<PickupWithPost[]>
   reserve(role: Role, postId: string, body: { date: string; time: string; message?: string }): Promise<unknown>
   confirmPickup(role: Role, postId: string): Promise<unknown>
-  reschedule(role: Role, postId: string, time: string): Promise<unknown>
+  reschedule(role: Role, postId: string, when: { date: string; time: string }): Promise<unknown>
   cancelPickup(role: Role, postId: string): Promise<unknown>
   completePickup(role: Role, postId: string, body: { kg: number; scaleUsed: boolean; sorted: Sorted; photos?: string[] }): Promise<unknown>
   thank(role: Role, postId: string, tag: ThanksTag): Promise<unknown>

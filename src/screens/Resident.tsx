@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bell, Camera, Check, Copy, Leaf, Recycle, Search, ShieldCheck, Truck, User, Home as HomeIcon } from 'lucide-react'
-import { Btn, CatBadge, Chip, MaterialIcon, Screen, Toast, useToast } from '../components'
+import { Btn, CatBadge, Chip, MaterialIcon, RoleCards, Screen, Toast, useToast } from '../components'
 import { useI18n } from '../i18n'
 import { MAX_NAME, initials } from '../nickname'
 import { useData, useStore } from '../store'
 import { agoText, dayText, postTitle } from '../helpers'
 import { api, type GuideItem, type ReviewQueue } from '../api'
-import { WINDOWS, co2Of, round1, type Cat, type Pickup, type Post, type Status } from '../data'
+import { co2Of, round1, type Cat, type Pickup, type Post, type Status } from '../data'
 import { clock } from '../logic'
+import { ChangeTimeSheet } from '../when'
 import type { Key } from '../i18n/en'
 
 /* Notifications (built from the current demo state) */
@@ -59,10 +60,14 @@ export function MyShares() {
   const active = mine.filter((p) => p.status === 'posted' || p.status === 'reserved').sort((a, b) => Number(waiting(b)) - Number(waiting(a)))
   const done = mine.filter((p) => !(p.status === 'posted' || p.status === 'reserved'))
   const when = (k: Pickup) => `${dayText(k.date, t)} ${k.time}`
-  const nextSlot = (slots: string[], time: string) => slots[(slots.indexOf(time) + 1) % slots.length]
+  const { text, show } = useToast()
+  const [changing, setChanging] = useState<string | null>(null)
+  const closeSheet = useCallback(() => setChanging(null), [])
+  const change = active.find((p) => p.id === changing && p.pickup)
   const reservedOne = active.find((p) => p.status === 'reserved')
   const list = tab === 'active' ? active : done
   return (
+    <>
     <Screen
       title={t('shares.title')}
       right={<button type="button" className="icon-btn" aria-label="Notifications" onClick={() => nav('/notifications')}><Bell size={20} /></button>}
@@ -114,7 +119,7 @@ export function MyShares() {
                   </>
                 )}
                 <div className="grid2">
-                  <button type="button" className="btn btn-ghost sm" disabled={busy} onClick={() => void act('resident', () => api.reschedule('resident', p.id, nextSlot(WINDOWS[p.windowIdx].slots, p.pickup!.time)))}>{t('shares.changeTime')}</button>
+                  <button type="button" className="btn btn-ghost sm" disabled={busy} onClick={() => setChanging(p.id)}>{t('shares.changeTime')}</button>
                   <button type="button" className="btn btn-outline sm" disabled={busy} onClick={() => void act('resident', () => api.cancelPickup('resident', p.id))}>{t('shares.cancel')}</button>
                 </div>
               </>
@@ -128,7 +133,24 @@ export function MyShares() {
           </article>
         ))}
       </div>
+      <Toast text={text} />
     </Screen>
+    {change?.pickup && (
+      <ChangeTimeSheet
+        windowIdx={change.windowIdx}
+        current={change.pickup}
+        busy={busy}
+        onClose={closeSheet}
+        onSave={({ date, time }) =>
+          void act('resident', () => api.reschedule('resident', change.id, { date, time })).then((ok) => {
+            if (!ok) return
+            closeSheet()
+            show(t('when.saved'))
+          })
+        }
+      />
+    )}
+    </>
   )
 }
 
@@ -198,7 +220,6 @@ export function PickedUp() {
 export function Impact() {
   const { t } = useI18n()
   const nav = useNavigate()
-  const { role, setRole } = useStore()
   const { impact, name } = useData()
   const weekly = impact.weekly
   const maxW = Math.max(1, ...weekly)
@@ -248,13 +269,6 @@ export function Impact() {
             ))}
           </ul>
           <div className="demo-tools">
-            <div className="row between">
-              <small className="muted">{t('role.switch')}</small>
-              <div className="seg slim">
-                <button type="button" className={role === 'resident' ? 'on' : ''} onClick={() => setRole('resident')}><User size={13} /> {t('role.resident')}</button>
-                <button type="button" className={role === 'collector' ? 'on' : ''} onClick={() => setRole('collector')}><Truck size={13} /> {t('role.collector')}</button>
-              </div>
-            </div>
             <button type="button" className="link" onClick={() => nav('/account')}>{t('account.title')} · {name}</button>
             <button type="button" className="link" onClick={() => nav('/admin')}>{t('impact.admin')}</button>
           </div>
@@ -267,7 +281,7 @@ export function Impact() {
 /* My account: a nickname and a recovery code, nothing personal */
 export function Account() {
   const { t } = useI18n()
-  const { role, act, busy, reload, showError } = useStore()
+  const { role, setRole, act, busy, reload, showError } = useStore()
   const { name } = useData()
   const { text, show } = useToast()
   const [draft, setDraft] = useState(name)
@@ -283,6 +297,9 @@ export function Account() {
             <span className="avatar">{initials(name)}</span>
             <span><b>{name}</b><small className="muted block">{t(`role.${role}`)}</small></span>
           </div>
+          <p className="label">{t('role.now')}</p>
+          <RoleCards value={role} onPick={setRole} />
+          <small className="muted">{t('role.each')}</small>
           <label className="field">
             <span>{t('account.nickname')}</span>
             <input value={draft} maxLength={MAX_NAME} onChange={(e) => setDraft(e.target.value)} />

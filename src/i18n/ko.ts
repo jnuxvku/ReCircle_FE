@@ -229,6 +229,9 @@ const ko: Dict = {
   'shares.recycled': '재활용',
   'shares.collectorMeta': '{when} · 수거 {n}회',
   'shares.changeTime': '시간 변경',
+  'when.now': '현재 {when}',
+  'when.save': '이 시간으로 변경',
+  'when.saved': '시간을 바꿨어요.',
   'shares.cancel': '취소',
   'shares.waitingCollector': '수거자를 기다리는 중',
   'shares.savedBy': '수거자 {n}명이 저장 · 3km 이내 수거자에게 노출',
@@ -315,6 +318,13 @@ const ko: Dict = {
   'role.resident': '주민',
   'role.collector': '수거자',
   'role.switch': '역할 전환',
+  'role.gives': '주민 · 나눔하기',
+  'role.collects': '수거자 · 수거하기',
+  'role.now': '지금 이 역할로 쓰고 있어요',
+  'role.each': '주민과 수거자는 닉네임과 기록이 따로예요.',
+  'role.nowCollector': '수거자 모드로 바뀌었어요.',
+  'role.nowResident': '주민 모드로 바뀌었어요.',
+  'detail.onlyYou': '상세 주소는 나와 내가 수락한 수거자에게만 보여요.',
 
   // notifications and demo tools
   'notif.title': '알림',

@@ -247,6 +247,9 @@ const en = {
   'shares.recycled': 'Recycled',
   'shares.collectorMeta': '{when} · {n} pickups',
   'shares.changeTime': 'Change time',
+  'when.now': 'Now {when}',
+  'when.save': 'Change to this time',
+  'when.saved': 'Time changed.',
   'shares.cancel': 'Cancel',
   'shares.waitingCollector': 'Waiting for a collector',
   'shares.savedBy': '{n} collectors saved this · shown to collectors within 3 km',
@@ -338,6 +341,13 @@ const en = {
   'role.resident': 'Resident',
   'role.collector': 'Collector',
   'role.switch': 'Switch role',
+  'role.gives': 'Resident · give',
+  'role.collects': 'Collector · pick up',
+  'role.now': 'You are using ReCircle as',
+  'role.each': 'Residents and collectors have separate nicknames and records.',
+  'role.nowCollector': 'You are now in collector mode.',
+  'role.nowResident': 'You are now in resident mode.',
+  'detail.onlyYou': 'The full address is shown only to you and to the collector you accept.',
 
   // notifications and demo tools
   'notif.title': 'Notifications',
