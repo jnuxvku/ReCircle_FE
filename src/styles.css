@@ -592,3 +592,4 @@ button.ph:disabled { opacity: 0.5; cursor: default; }
 .co2-card { position: relative; }
 .co2-mascot { position: absolute; top: 16px; right: 16px; width: 84px; height: 84px; border-radius: 50%; background: var(--mint); display: grid; place-items: center; }
 .g-tile .mascot { margin: -2px 0 4px -4px; }
+.avatar .mascot { width: 74%; height: 74%; }
