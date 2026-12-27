@@ -30,6 +30,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
   // Pages: try the network first so a new version shows up, fall back to the cache offline.
   if (req.mode === 'navigate') {
+    // Only the app's own start page is cached as the app shell. Other pages on the site (such as /presentation/) go straight to the network.
+    if (url.pathname !== new URL(self.registration.scope).pathname) return
     e.respondWith(
       fetch(req)
         .then((res) => {
