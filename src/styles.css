@@ -593,3 +593,10 @@ button.ph:disabled { opacity: 0.5; cursor: default; }
 .co2-mascot { position: absolute; top: 16px; right: 16px; width: 84px; height: 84px; border-radius: 50%; background: var(--mint); display: grid; place-items: center; }
 .g-tile .mascot { margin: -2px 0 4px -4px; }
 .avatar .mascot { width: 74%; height: 74%; }
+/* an empty list sits in the middle of the space that is left */
+.body > :has(> .empty:only-child) { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.home-list > .empty { margin: auto 0; }
+.home-list:has(> .empty) { align-self: stretch; flex: 1; }
+@media (max-width: 767px) {
+  .home-grid:has(.empty) { flex: 1; display: flex; flex-direction: column; }
+}
