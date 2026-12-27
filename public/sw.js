@@ -1,7 +1,7 @@
 // Simple offline cache: the app shell works without a network.
 // Map tiles and API calls are not cached.
-const CACHE = 'recircle-v3'
-const SHELL = ['./', './manifest.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png']
+const CACHE = 'recircle-v4'
+const SHELL = ['./', './manifest.webmanifest', './favicon.svg?v=4', './icon-192.png?v=4', './icon-512.png?v=4']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
