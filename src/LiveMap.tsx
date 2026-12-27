@@ -21,11 +21,25 @@ export type MapMarker = {
   onClick?: () => void
 }
 
-const addTiles = (m: L.Map) =>
+const RETRIES = 5
+
+/** The map picture. A square that fails to load is asked for again, waiting longer each time: Leaflet alone leaves it grey. */
+function addTiles(m: L.Map) {
+  const tries = new WeakMap<HTMLElement, number>()
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
-  }).addTo(m)
+  })
+    .on('tileerror', ({ tile }: L.TileErrorEvent) => {
+      const n = tries.get(tile) ?? 0
+      const { src } = tile as HTMLImageElement
+      if (n >= RETRIES) return
+      tries.set(tile, n + 1)
+      // a square that was scrolled away or belongs to a closed map is no longer on the page
+      window.setTimeout(() => tile.isConnected && ((tile as HTMLImageElement).src = src), 1000 * 2 ** n)
+    })
+    .addTo(m)
+}
 
 /** A map that moves under a pin fixed in the middle. `onMove` gets the point under the pin. */
 export function PinMap({ start, onMove }: { start: LatLng; onMove: (at: LatLng) => void }) {
