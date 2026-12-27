@@ -27,9 +27,9 @@ function NeedsData() {
 }
 
 function ErrorToast() {
-  const { error } = useStore()
+  const { error, notice } = useStore()
   const { t } = useI18n()
-  return <Toast text={error && t(error)} />
+  return <Toast text={(error && t(error)) || (notice && t(notice))} />
 }
 
 export default function App() {

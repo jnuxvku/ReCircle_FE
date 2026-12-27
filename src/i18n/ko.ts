@@ -318,6 +318,13 @@ const ko: Dict = {
   'role.resident': '주민',
   'role.collector': '수거자',
   'role.switch': '역할 전환',
+  'role.gives': '주민 · 나눔하기',
+  'role.collects': '수거자 · 수거하기',
+  'role.now': '지금 이 역할로 쓰고 있어요',
+  'role.each': '주민과 수거자는 닉네임과 기록이 따로예요.',
+  'role.nowCollector': '수거자 모드로 바뀌었어요.',
+  'role.nowResident': '주민 모드로 바뀌었어요.',
+  'detail.onlyYou': '상세 주소는 나와 내가 수락한 수거자에게만 보여요.',
 
   // notifications and demo tools
   'notif.title': '알림',

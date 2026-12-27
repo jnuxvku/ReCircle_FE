@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Recycle, Search, Truck, Zap, Package, ShieldCheck } from 'lucide-react'
-import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, pinHtml, useToast } from '../components'
+import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Recycle, Search, Zap, ShieldCheck } from 'lucide-react'
+import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
@@ -20,16 +20,6 @@ export function Onboarding() {
   const nav = useNavigate()
   const { role, setRole } = useStore()
   const [pick, setPick] = useState<Role>(role)
-  const card = (r: Role, icon: React.ReactNode, title: string, sub: string) => (
-    <button type="button" className={`role-card${pick === r ? ' on' : ''}`} onClick={() => setPick(r)} aria-pressed={pick === r}>
-      <span className="role-ic">{icon}</span>
-      <span className="role-tx">
-        <b>{title}</b>
-        <small>{sub}</small>
-      </span>
-      <span className="role-check">{pick === r && <Check size={14} />}</span>
-    </button>
-  )
   return (
     <Screen
       tabs={false}
@@ -61,10 +51,7 @@ export function Onboarding() {
         </div>
         <div className="col">
           <p className="label">{t('onb.how')}</p>
-          <div className="stack">
-            {card('resident', <Package size={22} />, t('onb.resident'), t('onb.residentSub'))}
-            {card('collector', <Truck size={22} />, t('onb.collector'), t('onb.collectorSub'))}
-          </div>
+          <RoleCards value={pick} onPick={setPick} />
         </div>
       </div>
     </Screen>
@@ -139,6 +126,7 @@ export function Home() {
     >
       <div className="home-grid">
         <section className="home-list">
+          <RoleSwitch />
           {requests > 0 && (
             <button type="button" className="banner-mint big request" onClick={() => nav('/pickups')}>
               <Bell size={16} />

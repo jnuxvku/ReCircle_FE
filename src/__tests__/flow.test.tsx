@@ -142,6 +142,27 @@ describe('app flow', () => {
     expect((await api.pickups('collector')).find((p) => p.postId === id)?.status).toBe('confirmed')
   })
 
+  it('switches the role on the home and account pages', async () => {
+    window.location.hash = '#/home'
+    const user = userEvent.setup()
+    render(<App />)
+    const collector = await screen.findByRole('button', { name: 'Collector · pick up' })
+    expect(collector.getAttribute('aria-pressed')).toBe('false')
+    await user.click(collector)
+    expect(collector.getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getAllByRole('button', { name: 'My account · Collector' })[0])
+    await user.click(await screen.findByRole('button', { name: /I have recyclables to give away/ }))
+    expect((await screen.findAllByRole('button', { name: 'My account · Resident' })).length).toBeGreaterThan(0)
+  })
+
+  it('says so when reserving turns a resident into a collector', async () => {
+    window.location.hash = '#/reserve/p2'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByText('Request pickup'))
+    expect(await screen.findByText('You are now in collector mode.')).toBeTruthy()
+  })
+
   it('reserves the chosen day', async () => {
     window.location.hash = '#/reserve/p2'
     const user = userEvent.setup()

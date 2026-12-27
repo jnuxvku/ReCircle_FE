@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bell, Camera, Check, Copy, Leaf, Recycle, Search, ShieldCheck, Truck, User, Home as HomeIcon } from 'lucide-react'
-import { Btn, CatBadge, Chip, MaterialIcon, Screen, Toast, useToast } from '../components'
+import { Btn, CatBadge, Chip, MaterialIcon, RoleCards, Screen, Toast, useToast } from '../components'
 import { useI18n } from '../i18n'
 import { MAX_NAME, initials } from '../nickname'
 import { useData, useStore } from '../store'
@@ -220,7 +220,6 @@ export function PickedUp() {
 export function Impact() {
   const { t } = useI18n()
   const nav = useNavigate()
-  const { role, setRole } = useStore()
   const { impact, name } = useData()
   const weekly = impact.weekly
   const maxW = Math.max(1, ...weekly)
@@ -270,13 +269,6 @@ export function Impact() {
             ))}
           </ul>
           <div className="demo-tools">
-            <div className="row between">
-              <small className="muted">{t('role.switch')}</small>
-              <div className="seg slim">
-                <button type="button" className={role === 'resident' ? 'on' : ''} onClick={() => setRole('resident')}><User size={13} /> {t('role.resident')}</button>
-                <button type="button" className={role === 'collector' ? 'on' : ''} onClick={() => setRole('collector')}><Truck size={13} /> {t('role.collector')}</button>
-              </div>
-            </div>
             <button type="button" className="link" onClick={() => nav('/account')}>{t('account.title')} · {name}</button>
             <button type="button" className="link" onClick={() => nav('/admin')}>{t('impact.admin')}</button>
           </div>
@@ -289,7 +281,7 @@ export function Impact() {
 /* My account: a nickname and a recovery code, nothing personal */
 export function Account() {
   const { t } = useI18n()
-  const { role, act, busy, reload, showError } = useStore()
+  const { role, setRole, act, busy, reload, showError } = useStore()
   const { name } = useData()
   const { text, show } = useToast()
   const [draft, setDraft] = useState(name)
@@ -305,6 +297,9 @@ export function Account() {
             <span className="avatar">{initials(name)}</span>
             <span><b>{name}</b><small className="muted block">{t(`role.${role}`)}</small></span>
           </div>
+          <p className="label">{t('role.now')}</p>
+          <RoleCards value={role} onPick={setRole} />
+          <small className="muted">{t('role.each')}</small>
           <label className="field">
             <span>{t('account.nickname')}</span>
             <input value={draft} maxLength={MAX_NAME} onChange={(e) => setDraft(e.target.value)} />

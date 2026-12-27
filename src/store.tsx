@@ -64,6 +64,8 @@ type Store = {
   /** asks for the phone's position; the message to show when it cannot be used */
   locate: () => Promise<Key | null>
   error: Key | null
+  /** something the app did by itself that the user should know */
+  notice: Key | null
   showError: (e: unknown) => void
   clearAll: () => void
   addSamples: () => Promise<boolean>
@@ -114,6 +116,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [photo, setPhoto] = useState<string | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [error, setError] = useState<Key | null>(null)
+  const [notice, setNotice] = useState<Key | null>(null)
   const errorTimer = useRef<number | undefined>(undefined)
   const latest = useRef(0)
   const acting = useRef(false)
@@ -193,11 +196,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       await load(as)
       setRole(as)
+      if (ok && as !== role) {
+        setNotice(as === 'collector' ? 'role.nowCollector' : 'role.nowResident')
+        window.setTimeout(() => setNotice(null), 3500)
+      }
       acting.current = false
       setBusy(false)
       return ok
     },
-    [load, setRole, showError],
+    [load, role, setRole, showError],
   )
 
   const toggleFav = useCallback(
@@ -297,6 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     meKnown: here !== null,
     locate,
     error,
+    notice,
     showError,
     clearAll,
     addSamples: () => act(role, api.addSamples),

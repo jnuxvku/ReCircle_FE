@@ -405,7 +405,7 @@ small { font-size: 12px; }
   .tn-search { flex: 0 1 340px; height: 42px; border-radius: 999px; background: var(--surface); display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; }
   .tn-share { width: auto; min-height: 40px; white-space: nowrap; }
   .tabbar { display: none; }
-  .hdr-lang { display: none; }
+  .hdr-lang, .hdr-me { display: none; }
 
   .screen { width: min(var(--page), 100% - 2 * var(--gutter)); margin: 24px 0; min-height: calc(100dvh - 116px); border-radius: 18px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); border: 1px solid var(--line); overflow: hidden; }
   .screen.with-tabs { padding-bottom: 0; }
@@ -463,10 +463,10 @@ small { font-size: 12px; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .topnav { gap: 6px; }
+  .tn-logo b { display: none; }
   .tn-logo { margin-right: 0; gap: 8px; font-size: 18px; }
   .tn-links { gap: 0; }
   .tn-link { padding: 8px; }
-  .topnav .avatar { display: none; }
 }
 
 svg.flag { width: 20px; height: 14px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); flex: none; }
@@ -557,3 +557,11 @@ button.ph:disabled { opacity: 0.5; cursor: default; }
 .pin-map { position: relative; height: 260px; border-radius: 14px; overflow: hidden; }
 /* the tip of the pin marks the spot */
 .pin-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -92%); z-index: 1; pointer-events: none; color: #fff; fill: var(--green); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+
+/* ---------- account and role ---------- */
+.me-btn { position: relative; flex: none; border-radius: 50%; }
+.hdr-me { margin: 0 8px 0 2px; }
+.hdr-me .avatar { width: 32px; height: 32px; font-size: 12px; }
+.me-role { position: absolute; right: -4px; bottom: -3px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; background: var(--green-dark); color: #fff; display: grid; place-items: center; }
+.role-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; font-size: 14px; }
+.role-seg button.on { color: var(--green-dark); }

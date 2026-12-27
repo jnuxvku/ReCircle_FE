@@ -26,7 +26,7 @@ import { LANGS, useI18n } from './i18n'
 import { useStore } from './store'
 import { initials } from './nickname'
 import type { Key } from './i18n/en'
-import type { Cat, Material, Post } from './data'
+import type { Cat, Material, Post, Role } from './data'
 
 /* ---------- small pieces ---------- */
 
@@ -201,9 +201,60 @@ export function TabBar() {
   )
 }
 
-export function TopNav() {
+const ROLES: { role: Role; icon: typeof Truck; name: Key; sub: Key; does: Key }[] = [
+  { role: 'resident', icon: Package, name: 'onb.resident', sub: 'onb.residentSub', does: 'role.gives' },
+  { role: 'collector', icon: Truck, name: 'onb.collector', sub: 'onb.collectorSub', does: 'role.collects' },
+]
+
+/** The two roles as large cards that say what each one is for. */
+export function RoleCards({ value, onPick }: { value: Role; onPick: (r: Role) => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="stack">
+      {ROLES.map(({ role, icon: Icon, name, sub }) => (
+        <button key={role} type="button" className={`role-card${value === role ? ' on' : ''}`} onClick={() => onPick(role)} aria-pressed={value === role}>
+          <span className="role-ic"><Icon size={22} /></span>
+          <span className="role-tx">
+            <b>{t(name)}</b>
+            <small>{t(sub)}</small>
+          </span>
+          <span className="role-check">{value === role && <Check size={14} />}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Shows the current role, and changes it with one tap. */
+export function RoleSwitch() {
+  const { t } = useI18n()
+  const { role: current, setRole } = useStore()
+  return (
+    <div className="seg role-seg" role="group" aria-label={t('role.switch')}>
+      {ROLES.map(({ role, icon: Icon, does }) => (
+        <button key={role} type="button" className={current === role ? 'on' : ''} aria-pressed={current === role} onClick={() => setRole(role)}><Icon size={16} /> {t(does)}</button>
+      ))}
+    </div>
+  )
+}
+
+/** The way to the account page: the user's initials, marked with the current role. */
+function MeButton({ className = '' }: { className?: string }) {
   const { t } = useI18n()
   const { role, data } = useStore()
+  const nav = useNavigate()
+  const Icon = role === 'collector' ? Truck : Package
+  return (
+    <button type="button" className={`me-btn ${className}`} aria-label={`${t('account.title')} · ${t(`role.${role}`)}`} onClick={() => nav('/account')}>
+      <span className="avatar">{data ? initials(data.name) : <User size={16} />}</span>
+      <i className="me-role"><Icon size={10} /></i>
+    </button>
+  )
+}
+
+export function TopNav() {
+  const { t } = useI18n()
+  const { role } = useStore()
   const nav = useNavigate()
   const link = (to: string, label: string) => (
     <NavLink to={to} className={({ isActive }) => `tn-link${isActive ? ' on' : ''}`}>
@@ -229,7 +280,7 @@ export function TopNav() {
       <LangSwitch compact />
       <button type="button" className="icon-btn" aria-label="Notifications" onClick={() => nav('/notifications')}><Bell size={20} /></button>
       <button type="button" className="btn btn-primary tn-share" onClick={() => nav('/snap')}>{t('nav.share')}</button>
-      <button type="button" className="avatar" aria-label={t('account.title')} onClick={() => nav('/account')}>{data ? initials(data.name) : <User size={16} />}</button>
+      <MeButton />
     </header>
   )
 }
@@ -289,6 +340,7 @@ export function Screen({
                   <LangSwitch compact mini />
                 </span>
               )}
+              {tabs && !back && <MeButton className="hdr-me" />}
               {close && (
                 <button type="button" className="icon-btn" onClick={() => (typeof close === 'string' ? nav(close) : nav('/home'))} aria-label={t('common.close')}>
                   <X size={20} />

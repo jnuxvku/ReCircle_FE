@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, Truck, X } from 'lucide-react'
+import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, Lock, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, Truck, X } from 'lucide-react'
 import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { PhotoPicker } from '../PhotoPicker'
@@ -225,6 +225,7 @@ export function PostDetail() {
             <span><b>{p.giver}</b><small className="muted block">{p.address ?? p.area}, Da Nang</small></span>
             <span className="giver-r"><small className="green">{t('post.shares', { n: p.giverShares })}</small></span>
           </div>
+          {p.owner === 'me' && p.address && <p className="note"><Lock size={14} /> {t('detail.onlyYou')}</p>}
           <h2 className="res-title">{postTitle(p, t)}</h2>
           <div className="row gap"><CatBadge cat={p.cat} /><small className="muted">{agoText(p, t)} · {t('post.saved', { n: p.saves })}</small></div>
           <p className="desc">{postDesc(p, t)}</p>

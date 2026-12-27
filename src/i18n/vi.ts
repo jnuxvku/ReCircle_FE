@@ -319,6 +319,13 @@ const vi: Dict = {
   'role.resident': 'Người dân',
   'role.collector': 'Người thu gom',
   'role.switch': 'Đổi vai trò',
+  'role.gives': 'Người cho đồ',
+  'role.collects': 'Người thu gom',
+  'role.now': 'Bạn đang dùng ReCircle với vai trò',
+  'role.each': 'Người dân và người thu gom có biệt danh và lịch sử riêng.',
+  'role.nowCollector': 'Đã chuyển sang chế độ người thu gom.',
+  'role.nowResident': 'Đã chuyển sang chế độ người dân.',
+  'detail.onlyYou': 'Địa chỉ đầy đủ chỉ hiện với bạn và người thu gom bạn chấp nhận.',
 
   // notifications and demo tools
   'notif.title': 'Thông báo',
