@@ -9,6 +9,10 @@ Team 2 (VOLT) project for the JNU-VKU CoLab Net-Zero hackathon.
 - Solution: AI classifies the item and estimates its weight from a photo, a nearby collector reserves and picks it up, and the scrap dealer's scale confirms the weight to calculate carbon savings (CO₂e)
 - Comparison case: Jeju "Clean House" (reference only)
 
+## User guide (PDF)
+
+[Tiếng Việt](docs/guide/ReCircle-guide-vi.pdf) · [한국어](docs/guide/ReCircle-guide-ko.pdf) · [English](docs/guide/ReCircle-guide-en.pdf)
+
 ## Service flow
 
 1. A resident takes a photo of the recyclable
