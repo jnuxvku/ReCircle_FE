@@ -224,7 +224,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             resolve(null)
           },
           () => resolve('loc.off'),
-          { timeout: 10_000, maximumAge: 60_000 },
+          { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
         )
       }),
     [],

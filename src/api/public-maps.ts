@@ -7,7 +7,7 @@ import { ApiError, type LatLng, type Place, type Route } from './types'
 const PHOTON = 'https://photon.komoot.io/api/'
 const OSRM = 'https://router.project-osrm.org'
 /** west, south, east, north */
-const AREA = [108.0, 15.9, 108.35, 16.2]
+export const AREA = [108.0, 15.9, 108.35, 16.2] as const
 
 export const inArea = (lat: number, lng: number) => lng >= AREA[0] && lat >= AREA[1] && lng <= AREA[2] && lat <= AREA[3]
 
@@ -23,15 +23,24 @@ async function get<T>(url: string): Promise<T> {
 
 type PhotonResult = { features: { properties: { name?: string; housenumber?: string; street?: string; district?: string; city?: string }; geometry: { coordinates: [number, number] } }[] }
 
+const toPlace = ({ properties: p, geometry }: PhotonResult['features'][number]): Place => {
+  const street = [p.housenumber, p.street].filter(Boolean).join(' ')
+  const [lng, lat] = geometry.coordinates
+  return { name: [p.name, street].filter(Boolean).join(', '), area: p.district ?? p.city ?? 'Đà Nẵng', lat, lng }
+}
+
+/** The nearest known address to a point, or null where the map has none. */
+export async function placeAt([lat, lng]: LatLng): Promise<Place | null> {
+  const { features } = await get<PhotonResult>(`https://photon.komoot.io/reverse?${new URLSearchParams({ lat: String(lat), lon: String(lng), lang: 'default' })}`)
+  const place = features[0] && toPlace(features[0])
+  return place?.name ? place : null
+}
+
 export async function publicPlaces(q: string): Promise<Place[]> {
   if (q.trim().length < 2) return []
   const { features } = await get<PhotonResult>(`${PHOTON}?${new URLSearchParams({ q: q.trim(), lat: '16.0605', lon: '108.212', limit: '6', lang: 'default', bbox: AREA.join(',') })}`)
   return features
-    .map(({ properties: p, geometry }) => {
-      const street = [p.housenumber, p.street].filter(Boolean).join(' ')
-      const [lng, lat] = geometry.coordinates
-      return { name: [p.name, street].filter(Boolean).join(', '), area: p.district ?? p.city ?? 'Đà Nẵng', lat, lng }
-    })
+    .map(toPlace)
     .filter((p) => p.name && inArea(p.lat, p.lng))
     // long streets come back once per section: the first is enough
     .filter((p, i, all) => all.findIndex((x) => x.name === p.name && x.area === p.area) === i)

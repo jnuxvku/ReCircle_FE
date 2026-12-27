@@ -5,7 +5,11 @@ import App from '../App'
 import { api } from '../api'
 import { publicPlaces, publicRoute } from '../api/public-maps'
 
-vi.mock('../LiveMap', async (orig) => ({ ...(await orig<typeof import('../LiveMap')>()), LiveMap: () => null }))
+vi.mock('../LiveMap', async (orig) => ({
+  ...(await orig<typeof import('../LiveMap')>()),
+  LiveMap: () => null,
+  PinMap: ({ onMove }: { onMove: (at: [number, number]) => void }) => <button type="button" onClick={() => onMove([16.05, 108.24])}>move map</button>,
+}))
 
 let urls: string[] = []
 const trip = { waypoints: [{ waypoint_index: 0 }, { waypoint_index: 2 }, { waypoint_index: 1 }, { waypoint_index: 3 }] }
@@ -59,6 +63,35 @@ describe('screens', () => {
     expect(box.value).toBe('24 Đường Lê Duẩn, Hải Châu')
     await user.click(submit)
     await waitFor(async () => expect((await api.myPosts('resident'))[0]).toMatchObject({ address: '24 Đường Lê Duẩn, Hải Châu', lat: 16.0716 }))
+  })
+
+  it('posts from a pin on the map, and keeps the pin when the text is corrected', async () => {
+    window.location.hash = '#/post/new'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Choose on map' }))
+    await user.click(screen.getByText('move map'))
+    await user.click(await screen.findByText('Đường Lê Duẩn, Hải Châu').then(() => screen.getByRole('button', { name: 'Set this spot' })))
+    expect(urls.at(-1)).toContain('lat=16.05&lon=108.24')
+    const box = screen.getByLabelText('Pickup spot') as HTMLInputElement
+    await user.type(box, ', blue gate')
+    await user.click(screen.getByRole('button', { name: 'Post for free' }))
+    await waitFor(async () => expect((await api.myPosts('resident'))[0]).toMatchObject({ address: 'Đường Lê Duẩn, Hải Châu, blue gate', area: 'Hải Châu', lat: 16.05, lng: 108.24 }))
+  })
+
+  it('opens the map with a reason when the position is not available, and works without an address', async () => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 503 }))
+    window.location.hash = '#/post/new'
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Use my location' }))
+    expect(await screen.findByText(/Could not get your location/)).toBeTruthy()
+    await screen.findByText(/No address known here/)
+    await user.click(screen.getByRole('button', { name: 'Set this spot' }))
+    const box = screen.getByLabelText('Pickup spot') as HTMLInputElement
+    expect(box.value).toBe('16.06050, 108.21200')
+    await user.clear(box)
+    expect((screen.getByRole('button', { name: 'Post for free' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('shows road distance, and says so when agreed times beat the shortest order', async () => {

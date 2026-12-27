@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { AREA } from './api/public-maps'
 
 export type LatLng = [number, number]
 
@@ -18,6 +19,37 @@ export type MapMarker = {
   html: string
   label?: string
   onClick?: () => void
+}
+
+const addTiles = (m: L.Map) =>
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+  }).addTo(m)
+
+/** A map that moves under a pin fixed in the middle. `onMove` gets the point under the pin. */
+export function PinMap({ start, onMove }: { start: LatLng; onMove: (at: LatLng) => void }) {
+  const el = useRef<HTMLDivElement>(null)
+  const move = useRef(onMove)
+  useEffect(() => {
+    move.current = onMove
+  })
+  const [lat, lng] = start
+  useEffect(() => {
+    if (!el.current) return
+    const [west, south, east, north] = AREA
+    const m = L.map(el.current, { zoomControl: false, minZoom: 12, maxBounds: [[south, west], [north, east]], maxBoundsViscosity: 1 }).setView([lat, lng], 17)
+    addTiles(m)
+    L.control.zoom({ position: 'bottomright' }).addTo(m)
+    m.on('moveend', () => {
+      const c = m.getCenter()
+      move.current([c.lat, c.lng])
+    })
+    return () => {
+      m.remove()
+    }
+  }, [lat, lng])
+  return <div ref={el} className="live-map" />
 }
 
 type Props = {
@@ -49,10 +81,7 @@ export function LiveMap({ markers = [], line, circle, fit, interactive = true, z
       boxZoom: interactive,
       keyboard: interactive,
     })
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
-    }).addTo(m)
+    addTiles(m)
     if (interactive && window.matchMedia('(min-width: 768px)').matches) L.control.zoom({ position: 'bottomright' }).addTo(m)
     m.fitBounds(DEFAULT_BOUNDS, { animate: false })
     layer.current = L.layerGroup().addTo(m)
