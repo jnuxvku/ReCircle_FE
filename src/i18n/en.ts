@@ -8,6 +8,7 @@ const en = {
   'common.done': 'Done',
   'common.confirm': 'Confirm',
   'common.cancel': 'Cancel',
+  'common.city': 'Da Nang',
   'common.save': 'Save',
   'common.change': 'Change',
   'common.optional': 'Optional',

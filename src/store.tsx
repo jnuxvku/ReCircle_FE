@@ -222,7 +222,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const data = useMemo(() => {
     if (!loaded) return null
     const pickup = <T extends Pickup>(k: T): T => ({ ...k, collector: nameIn(lang, k.collector) })
-    const post = (p: Post): Post => ({ ...p, giver: nameIn(lang, p.giver), distM: here ? distanceM(here, p) : p.distM, pickup: p.pickup && pickup(p.pickup) })
+    const post = (p: Post): Post => ({ ...p, title: p.titleNames?.[lang] ?? p.title, giver: nameIn(lang, p.giver), distM: here ? distanceM(here, p) : p.distM, pickup: p.pickup && pickup(p.pickup) })
     return {
       ...loaded,
       name: nameIn(lang, loaded.name),
