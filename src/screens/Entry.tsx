@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Minus, Plus, Recycle, Search, ShieldCheck, Zap } from 'lucide-react'
+import { Bell, Check, MapPin, ChevronRight, CupSoda, Heart, Image as ImageIcon, Minus, Plus, Recycle, Search, ShieldCheck, Zap } from 'lucide-react'
 import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, PostThumb, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
 import { Empty, Mascot, catMascot } from '../Mascot'
+import { areaText, useMyArea } from '../areas'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
 import { useCamera } from '../useCamera'
@@ -61,7 +62,7 @@ export function Onboarding() {
 
 /* post list row, shared by home and desktop */
 export function PostRow({ post, onClick, active }: { post: Post; onClick: () => void; active?: boolean }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { toggleFav } = useStore()
   const fav = post.saved
   return (
@@ -69,7 +70,7 @@ export function PostRow({ post, onClick, active }: { post: Post; onClick: () => 
       <PostThumb post={post} icon={30} />
       <span className="pr-main">
         <b className="pr-title">{postTitle(post, t)}</b>
-        <small className="muted">{post.area} · {agoText(post, t)}</small>
+        <small className="muted">{areaText(post.area, lang)} · {agoText(post, t)}</small>
         <span className="pr-meta">
           <CatBadge cat={post.cat} />
           <small className="muted">≈ {post.kg} kg</small>
@@ -106,6 +107,7 @@ export function PostRow({ post, onClick, active }: { post: Post; onClick: () => 
 export function Home() {
   const { t } = useI18n()
   const nav = useNavigate()
+  const area = useMyArea()
   const { feed, mine } = useData()
   const { me, meKnown, locate, role } = useStore()
   useEffect(() => void locate(), [locate])
@@ -117,7 +119,7 @@ export function Home() {
   return (
     <Screen
       title={
-        <span className="area-title">Hải Châu <ChevronDown size={18} /></span>
+        <span className="area-title"><MapPin size={20} /> {area}</span>
       }
       right={
         <>

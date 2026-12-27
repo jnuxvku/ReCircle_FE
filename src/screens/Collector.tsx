@@ -4,6 +4,7 @@ import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, Lock, M
 import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, PostThumb, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { Empty, Mascot } from '../Mascot'
+import { areaText } from '../areas'
 import { PhotoPicker } from '../PhotoPicker'
 import { PlaceList, usePlaces } from '../places'
 import { cleanDecimal, fromMinutes, plain, splitByEstimate, toMinutes, today } from '../logic'
@@ -19,7 +20,7 @@ import { WhenPicker, firstWhen, isOpen } from '../when'
 
 /* 07 Map · Find pickups (+ drop-off layer) */
 export function MapScreen() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const [params] = useSearchParams()
   const dropMode = params.get('dropoff') === '1'
@@ -56,7 +57,7 @@ export function MapScreen() {
   const [moreFilters, setMoreFilters] = useState(false)
   const [focus, setFocus] = useState<string | null>(null)
   const needle = place ? '' : plain(q.trim())
-  const matches = (p: (typeof feed)[number]) => plain(`${postTitle(p, t)} ${p.area}`).includes(needle)
+  const matches = (p: (typeof feed)[number]) => plain(`${postTitle(p, t)} ${p.area} ${areaText(p.area, lang)}`).includes(needle)
   // text that matches no post is a place search: keep the pins while the places load
   const byText = needle !== '' && feed.some(matches)
   const shown = feed.filter((p) => !byText || matches(p)).filter((p) => (filter === 'all' ? true : filter === 'recyclable' || filter === 'food' || filter === 'other' ? p.cat === filter : filter === '2kg' ? p.kg >= 2 : filter === 'near' ? p.distM <= 1000 : p.status === 'posted'))
@@ -147,7 +148,7 @@ export function MapScreen() {
                   <PostThumb key={focused.id} post={focused} size="sm" />
                   <span className="mc-tx">
                     <b>{postTitle(focused, t)}</b>
-                    <small className="muted">{focused.area} · {distText(focused.distM)} · {agoText(focused, t)}</small>
+                    <small className="muted">{areaText(focused.area, lang)} · {distText(focused.distM)} · {agoText(focused, t)}</small>
                     <span className="row gap"><CatBadge cat={focused.cat} /><small className="muted">≈ {focused.kg} kg</small></span>
                     <span className="row between"><b className="green">{focused.status === 'reserved' ? t('home.reserved') : t('common.free')}</b><span className="muted heart"><Heart size={14} fill={focused.saved ? 'currentColor' : 'none'} /> {focused.saves}</span></span>
                   </span>
@@ -179,7 +180,7 @@ export function MapScreen() {
 
 /* 08 Post detail */
 export function PostDetail() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { id } = useParams()
   const { getPost, toggleFav } = useStore()
@@ -225,7 +226,7 @@ export function PostDetail() {
         <div className="col">
           <div className="giver">
             <span className="avatar">{initials(p.giver)}</span>
-            <span><b>{p.giver}</b><small className="muted block">{p.address ?? p.area}, {t('common.city')}</small></span>
+            <span><b>{p.giver}</b><small className="muted block">{p.address ?? areaText(p.area, lang)}, {t('common.city')}</small></span>
             <span className="giver-r"><small className="green">{t('post.shares', { n: p.giverShares })}</small></span>
           </div>
           {p.owner === 'me' && p.address && <p className="note"><Lock size={14} /> {t('detail.onlyYou')}</p>}
@@ -250,7 +251,7 @@ export function PostDetail() {
 
 /* 09 Reserve pickup */
 export function Reserve() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { id } = useParams()
   const { getPost, act, busy } = useStore()
@@ -279,7 +280,7 @@ export function Reserve() {
         <div className="col">
           <div className="card mini">
             <PostThumb post={p} size="sm" />
-            <span><b>{postTitle(p, t)}</b><span className="row gap"><CatBadge cat={p.cat} /><small className="muted">{p.area} · {distText(p.distM)}</small></span></span>
+            <span><b>{postTitle(p, t)}</b><span className="row gap"><CatBadge cat={p.cat} /><small className="muted">{areaText(p.area, lang)} · {distText(p.distM)}</small></span></span>
           </div>
           <WhenPicker window={windowOf(p)} value={when} onChange={setWhen} />
         </div>
@@ -301,7 +302,7 @@ export function Reserve() {
 
 /* 10 Optimized route */
 export function RouteScreen() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { routeStops, routeKm, routeMin, me, meKnown, locate } = useStore()
   const { dealer } = useDealer()
@@ -360,7 +361,7 @@ export function RouteScreen() {
             {routeStops.map((r, i) => (
               <li key={r.post.id}>
                 <span className="num">{r.done ? <Check size={12} /> : i + 1}</span>
-                <span className="st-tx"><b>{postTitle(r.post, t)}</b><small className="muted">{r.post.area} · {r.time}</small></span>
+                <span className="st-tx"><b>{postTitle(r.post, t)}</b><small className="muted">{areaText(r.post.area, lang)} · {r.time}</small></span>
                 <span className="kg">{r.kg} kg</span>
               </li>
             ))}
@@ -380,7 +381,7 @@ export function RouteScreen() {
 
 /* 14 Pickups tab · Collector */
 export function CollectorPickups() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { pickups } = useData()
   const [tab, setTab] = useState<'today' | 'up' | 'done'>('today')
@@ -415,7 +416,7 @@ export function CollectorPickups() {
             <PostThumb post={x.post} size="sm" />
             <span className="pk-main">
               <b>{postTitle(x.post, t)}</b>
-              <small className="muted">{x.post.address ?? x.post.area} · {distText(x.post.distM)} · {x.post.door ? t('pickups.door') : t('pickups.hand')}</small>
+              <small className="muted">{x.post.address ?? areaText(x.post.area, lang)} · {distText(x.post.distM)} · {x.post.door ? t('pickups.door') : t('pickups.hand')}</small>
               <span className="row gap"><CatBadge cat={x.post.cat} /><span className={`badge ${x.status === 'waiting' ? 'badge-wait' : 'badge-ok'}`}>{x.status === 'waiting' ? t('pickups.waiting') : <><Check size={11} /> {t(x.status === 'completed' ? 'pickups.done' : 'pickups.confirmed')}</>}</span></span>
             </span>
             <ChevronRight size={16} className="muted" />
@@ -429,7 +430,7 @@ export function CollectorPickups() {
 
 /* 15 Complete pickup · Collector */
 export function CompletePickup() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const nav = useNavigate()
   const { id } = useParams()
   const { getPost, routeStops, act, busy } = useStore()
@@ -472,7 +473,7 @@ export function CompletePickup() {
         <div className="col">
           <div className="card mini">
             <PostThumb post={p} size="sm" />
-            <span><b>{postTitle(p, t)}</b><small className="muted block">{p.giver} · {p.address ?? p.area}</small></span>
+            <span><b>{postTitle(p, t)}</b><small className="muted block">{p.giver} · {p.address ?? areaText(p.area, lang)}</small></span>
           </div>
           <p className="label">{t('complete.photo')}</p>
           <PhotoPicker photos={photos} onChange={setPhotos} />
