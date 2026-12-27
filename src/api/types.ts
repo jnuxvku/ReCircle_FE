@@ -24,7 +24,7 @@ export type NewPost = {
 }
 
 export type ReviewItem = { id: string; titleKey?: Key; photo?: string; confidence: number; cat: Cat; material: Material; answered: boolean }
-export type ReviewQueue = { pending: number; reviewed: number; accuracy: number; items: ReviewItem[] }
+export type ReviewQueue = { pending: number; reviewed: number; /** percent; null before the first review */ accuracy: number | null; items: ReviewItem[] }
 export type LatLng = [number, number]
 export type Place = { name: string; area: string; lat: number; lng: number }
 /** `order` holds indexes into the points that were asked for; `line` follows the roads. */
@@ -33,7 +33,7 @@ export type GuideItem = { id: string; cat: Cat; material: Material; name: string
 
 /**
  * Everything the screens need from a backend. There are two: `http.ts` (the real server) and
- * `local.ts` (sample data in this browser). Both follow the same rules, so a screen never
+ * `local.ts` (data kept in this browser). Both follow the same rules, so a screen never
  * needs to know which one it is talking to. See docs/API.md.
  */
 export interface Api {
@@ -61,7 +61,10 @@ export interface Api {
   places(q: string): Promise<Place[]>
   /** road route; the first and last points stay in place, `optimize` reorders those between */
   route(points: LatLng[], optimize: boolean): Promise<Route>
+  /** deletes everything, for everyone */
   reset(): Promise<unknown>
+  /** adds sample posts and reviews, for a presentation */
+  addSamples(): Promise<unknown>
 }
 
 /** `code` is one of the server's error codes, or NETWORK when it could not be reached. */

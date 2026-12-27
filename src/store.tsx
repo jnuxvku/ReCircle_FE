@@ -58,7 +58,8 @@ type Store = {
   locate: () => Promise<Key | null>
   error: Key | null
   showError: (e: unknown) => void
-  resetDemo: () => void
+  clearAll: () => void
+  addSamples: () => Promise<boolean>
 }
 
 /** A free server sleeps when idle and needs a few minutes to wake, so the first load keeps trying. */
@@ -214,7 +215,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [data],
   )
 
-  const resetDemo = useCallback(() => {
+  const clearAll = useCallback(() => {
     api.reset().then(() => {
       try {
         localStorage.removeItem(ROLE_KEY)
@@ -259,7 +260,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     locate,
     error,
     showError,
-    resetDemo,
+    clearAll,
+    addSamples: () => act(role, api.addSamples),
   }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

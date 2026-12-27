@@ -46,7 +46,6 @@ export type Pickup = {
   message?: string
   collector: string
   collectorPickups: number
-  collectorOnTime: number
   /** the collector's weight */
   kg?: number
   scaleUsed?: boolean
@@ -84,12 +83,6 @@ export const DEALER = { lat: 16.071, lng: 108.222 }
 export const DROPOFFS = [
   { id: 'd1', nameKey: 'guide.d1' as Key, subKey: 'guide.d1s' as Key, lat: 16.0695, lng: 108.2106 },
   { id: 'd2', nameKey: 'guide.d2' as Key, subKey: 'guide.d2s' as Key, lat: 16.064, lng: 108.1954 },
-]
-
-/** Sample pickup spots for new posts, until the app has a real address picker. */
-export const SPOTS = [
-  { area: 'Hải Châu', address: 'Lê Duẩn St, Hải Châu', lat: 16.0713, lng: 108.215 },
-  { area: 'Hải Châu', address: 'Nguyễn Văn Linh St, Hải Châu', lat: 16.0605, lng: 108.212 },
 ]
 
 /** Pickup windows a giver can offer, and the times a collector can pick in each. */

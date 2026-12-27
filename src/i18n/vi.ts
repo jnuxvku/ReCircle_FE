@@ -39,7 +39,6 @@ const vi: Dict = {
   'onb.collectorSub': 'Tôi thu gom đồ tái chế quanh Đà Nẵng',
   'onb.continue': 'Bắt đầu',
 
-  'home.banner': 'Tuần này ở Hải Châu: 1.284 kg đã tái chế · giảm 2,1 tấn CO₂e',
   'home.all': 'Tất cả',
   'home.within1km': 'Trong 1 km',
   'home.count': '{n} món gần bạn',
@@ -60,7 +59,6 @@ const vi: Dict = {
   'ago.hour': '{n} giờ trước',
   'post.saved': '{n} lượt lưu',
   'post.shares': '{n} lần chia sẻ',
-  'post.trusted': 'Người cho đáng tin',
 
   'snap.title': 'Chụp ảnh',
   'snap.hint': 'Mỗi ảnh một món · nền đơn giản',
@@ -228,7 +226,7 @@ const vi: Dict = {
   'shares.reserved': 'Đã đặt',
   'shares.pickedUp': 'Đã lấy',
   'shares.recycled': 'Đã tái chế',
-  'shares.collectorMeta': '{when} · {n} lượt thu gom · {p}% đúng giờ',
+  'shares.collectorMeta': '{when} · {n} lượt thu gom',
   'shares.changeTime': 'Đổi giờ',
   'shares.cancel': 'Hủy',
   'shares.waitingCollector': 'Đang chờ người thu gom',
@@ -237,7 +235,7 @@ const vi: Dict = {
   'shares.new': 'Vừa xong',
 
   'impact.title': 'Tác động của tôi',
-  'impact.period': 'Tháng này',
+  'impact.period': 'Tất cả',
   'impact.co2': 'CO₂e bạn đã giúp giảm',
   'impact.calc': 'Tính từ khối lượng × hệ số EPA WARM v16',
   'impact.estNote': 'Ước tính cho đến khi cơ sở thu mua cân',
@@ -255,7 +253,7 @@ const vi: Dict = {
 
   'admin.title': 'Duyệt kết quả AI',
   'admin.pending': 'Chờ duyệt',
-  'admin.accuracy': 'Độ chính xác AI (7 ngày)',
+  'admin.accuracy': 'Độ chính xác AI',
   'admin.reviewed': 'Đã duyệt',
   'admin.tLow': 'Độ tin cậy thấp',
   'admin.tUser': 'Người dùng sửa',
@@ -325,7 +323,16 @@ const vi: Dict = {
   'notif.confirmed': 'Đã xác nhận số cân. Đã cộng {co2} kg CO₂e vào tác động của bạn.',
   'notif.tip': 'Mẹo: rửa chai và dẹp hộp trước khi đăng.',
   'notif.welcome': 'Chào mừng đến với ReCircle. Hãy chụp ảnh để chia sẻ món đồ đầu tiên.',
-  'common.resetDemo': 'Đặt lại dữ liệu demo',
+  'demo.addSamples': 'Thêm bài đăng mẫu',
+  'demo.added': 'Đã thêm bài đăng mẫu',
+  'demo.clearAll': 'Xóa toàn bộ dữ liệu',
+  'demo.sure': 'Xóa mọi bài đăng và lịch sử của tất cả mọi người?',
+  'demo.keep': 'Hủy',
+  'demo.delete': 'Xóa',
+  'shares.collectorNew': '{when} · Người thu gom mới',
+  'home.none': 'Chưa có bài đăng nào. Hãy chụp ảnh để chia sẻ món đầu tiên.',
+  'impact.none': 'Số liệu sẽ cộng dồn khi cơ sở thu mua cân hàng',
+  'result.sample': 'Kết quả mẫu: AI chưa được kết nối',
 
   // empty states, photos
   'home.empty': 'Không có mục nào phù hợp với bộ lọc này.',
@@ -370,7 +377,7 @@ const vi: Dict = {
   'places.none': 'Không tìm thấy địa điểm nào ở Đà Nẵng.',
   'loc.find': 'Vị trí của tôi',
   'loc.off': 'Không lấy được vị trí. Hãy kiểm tra quyền truy cập.',
-  'loc.outside': 'Bạn đang ở ngoài Đà Nẵng nên ứng dụng dùng vị trí mẫu.',
+  'loc.outside': 'Bạn đang ở ngoài Đà Nẵng nên ứng dụng dùng vị trí trung tâm thành phố.',
   'error.map': 'Dịch vụ bản đồ không phản hồi. Vui lòng thử lại.',
   'error.generic': 'Đã có lỗi. Vui lòng thử lại.',
 }

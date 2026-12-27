@@ -38,7 +38,6 @@ const ko: Dict = {
   'onb.collectorSub': '다낭 일대에서 재활용품을 수거해요',
   'onb.continue': '시작하기',
 
-  'home.banner': '이번 주 하이쩌우: 1,284kg 재활용 · CO₂e 2.1t 감축',
   'home.all': '전체',
   'home.within1km': '1km 이내',
   'home.count': '근처 {n}건',
@@ -59,7 +58,6 @@ const ko: Dict = {
   'ago.hour': '{n}시간 전',
   'post.saved': '{n}명 저장',
   'post.shares': '나눔 {n}회',
-  'post.trusted': '신뢰하는 나눔자',
 
   'snap.title': '사진 찍기',
   'snap.hint': '사진 한 장에 물건 하나 · 단색 배경',
@@ -227,7 +225,7 @@ const ko: Dict = {
   'shares.reserved': '예약됨',
   'shares.pickedUp': '수거됨',
   'shares.recycled': '재활용',
-  'shares.collectorMeta': '{when} · 수거 {n}회 · 시간 준수 {p}%',
+  'shares.collectorMeta': '{when} · 수거 {n}회',
   'shares.changeTime': '시간 변경',
   'shares.cancel': '취소',
   'shares.waitingCollector': '수거자를 기다리는 중',
@@ -236,7 +234,7 @@ const ko: Dict = {
   'shares.new': '방금',
 
   'impact.title': '내 임팩트',
-  'impact.period': '이번 달',
+  'impact.period': '전체',
   'impact.co2': '내가 줄인 CO₂e',
   'impact.calc': '물품 무게 × EPA WARM v16 계수로 계산',
   'impact.estNote': '고물상이 무게를 재기 전까지는 추정치예요',
@@ -254,7 +252,7 @@ const ko: Dict = {
 
   'admin.title': 'AI 결과 검수',
   'admin.pending': '대기',
-  'admin.accuracy': 'AI 정확도 (7일)',
+  'admin.accuracy': 'AI 정확도',
   'admin.reviewed': '검수 완료',
   'admin.tLow': '낮은 신뢰도',
   'admin.tUser': '사용자 수정',
@@ -324,7 +322,16 @@ const ko: Dict = {
   'notif.confirmed': '저울 무게가 확정됐어요. {co2} kg CO₂e가 임팩트에 더해졌어요.',
   'notif.tip': '팁: 게시하기 전에 병은 헹구고 상자는 납작하게 접어 주세요.',
   'notif.welcome': 'ReCircle에 오신 걸 환영해요. 사진을 찍어서 첫 나눔을 올려 보세요.',
-  'common.resetDemo': '데모 데이터 초기화',
+  'demo.addSamples': '예시 글 넣기',
+  'demo.added': '예시 글을 넣었어요',
+  'demo.clearAll': '전부 비우기',
+  'demo.sure': '모든 사용자의 글과 기록을 지울까요?',
+  'demo.keep': '취소',
+  'demo.delete': '지우기',
+  'shares.collectorNew': '{when} · 신규 수거자',
+  'home.none': '아직 올라온 나눔이 없어요. 사진을 찍어 첫 나눔을 올려 보세요.',
+  'impact.none': '고물상에서 무게를 재면 여기에 쌓여요',
+  'result.sample': '예시 결과예요. AI가 아직 연결되지 않았어요',
 
   // empty states, photos
   'home.empty': '이 필터에 맞는 나눔이 없어요.',
@@ -369,7 +376,7 @@ const ko: Dict = {
   'places.none': '다낭에서 찾은 장소가 없어요.',
   'loc.find': '내 위치',
   'loc.off': '위치를 확인할 수 없어요. 권한을 확인해 주세요.',
-  'loc.outside': '다낭 밖에 있어서 예시 위치를 사용해요.',
+  'loc.outside': '다낭 밖에 있어서 다낭 시내를 기준으로 보여 줘요.',
   'error.map': '지도 서비스가 응답하지 않아요. 다시 시도해 주세요.',
   'error.generic': '문제가 생겼어요. 다시 시도해 주세요.',
 }

@@ -6,7 +6,7 @@ export * from './types'
 
 /**
  * Set VITE_API_URL (for example in .env.local) to use ReCircle_BE.
- * Without it, the app runs on sample data in the browser.
+ * Without it, the app keeps its data in the browser.
  */
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 

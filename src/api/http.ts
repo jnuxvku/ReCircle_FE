@@ -56,6 +56,7 @@ export function httpApi(base: string): Api {
     places: (q) => call('GET', `/places?${new URLSearchParams({ q })}`),
     route: (points, optimize) => call('POST', '/route', { body: { points, optimize } }),
     reset: () => call('POST', '/demo/reset'),
+    addSamples: () => call('POST', '/demo/samples'),
   }
 
   function reviewPhotos(queue: ReviewQueue): ReviewQueue {
