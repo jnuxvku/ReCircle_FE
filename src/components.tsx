@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { LANGS, useI18n } from './i18n'
-import { Mascot } from './Mascot'
+import { Mascot, Wordmark } from './Mascot'
 import { useStore } from './store'
 import { initials } from './nickname'
 import type { Key } from './i18n/en'
@@ -269,9 +269,9 @@ export function TopNav() {
   )
   return (
     <header className="topnav">
-      <button type="button" className="tn-logo" onClick={() => nav('/home')}>
-        <span className="logo-mark"><Mascot size={28} /></span>
-        <b>{t('app.name')}</b>
+      <button type="button" className="tn-logo" aria-label={t('app.name')} onClick={() => nav('/home')}>
+        <Mascot size={34} />
+        <Wordmark height={21} />
       </button>
       <nav className="tn-links">
         {link('/home', t('nav.nearby'))}

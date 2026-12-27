@@ -388,7 +388,6 @@ small { font-size: 12px; }
 .split li { display: flex; gap: 8px; align-items: center; padding: 8px 0; font-size: 13px; }
 
 /* ---------- map placeholder for desktop top nav ---------- */
-.logo-mark { width: 32px; height: 32px; border-radius: 9px; background: var(--mint); color: var(--green); display: grid; place-items: center; }
 
 /* =========================================================
    Web (>= 768px): top navigation, side margins, up to 1240px of content
@@ -461,7 +460,7 @@ small { font-size: 12px; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .topnav { gap: 6px; }
-  .tn-logo b { display: none; }
+  .tn-logo .wordmark { display: none; }
   .tn-logo { margin-right: 0; gap: 8px; font-size: 18px; }
   .tn-links { gap: 0; }
   .tn-link { padding: 8px; }

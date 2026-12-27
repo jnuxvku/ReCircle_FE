@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Minus, Plus, Recycle, Search, ShieldCheck, Zap } from 'lucide-react'
 import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
-import { Empty, Mascot, catMascot } from '../Mascot'
+import { Empty, Mascot, Wordmark, catMascot } from '../Mascot'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
 import { useCamera } from '../useCamera'
@@ -28,7 +28,7 @@ export function Onboarding() {
       className="onb"
       noLang
       right={<LangSwitch />}
-      title=""
+      title={<Wordmark height={20} />}
       footer={
         <>
           <Btn
