@@ -1,8 +1,8 @@
 import { ApiError, type LatLng, type Place, type Route } from './types'
 
 /**
- * Place search and routes for the sample backend, straight from the public Photon and OSRM demo
- * servers. ReCircle_BE does the same (or uses its own key) and is the one to use for real traffic.
+ * Place search, and routes for the sample backend, straight from the public Photon and OSRM demo
+ * servers. They are for light use only: real traffic needs a paid or self-hosted service.
  */
 const PHOTON = 'https://photon.komoot.io/api/'
 const OSRM = 'https://router.project-osrm.org'
