@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Check, ChevronDown, ChevronRight, CupSoda, Heart, Image as ImageIcon, Minus, Plus, Recycle, Search, ShieldCheck, Zap } from 'lucide-react'
-import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
+import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, PostThumb, Screen, ScanIcon, Toast, dotHtml, pinHtml, useToast, RoleCards, RoleSwitch } from '../components'
 import { LiveMap, toLatLng } from '../LiveMap'
 import { Empty, Mascot, catMascot } from '../Mascot'
 import { PhotoPicker } from '../PhotoPicker'
@@ -66,7 +66,7 @@ export function PostRow({ post, onClick, active }: { post: Post; onClick: () => 
   const fav = post.saved
   return (
     <button type="button" className={`post-row${active ? ' active' : ''}`} onClick={onClick}>
-      <span className="thumb"><MaterialIcon material={post.material} size={30} /></span>
+      <PostThumb post={post} icon={30} />
       <span className="pr-main">
         <b className="pr-title">{postTitle(post, t)}</b>
         <small className="muted">{post.area} · {agoText(post, t)}</small>
@@ -169,7 +169,7 @@ export function Home() {
             />
             {focused && (
               <button type="button" className="map-card" onClick={() => nav(`/post/${focused.id}`)}>
-                <span className="thumb sm"><MaterialIcon material={focused.material} size={20} /></span>
+                <PostThumb key={focused.id} post={focused} size="sm" icon={20} />
                 <span><b>{postTitle(focused, t)}</b><small className="muted">≈ {focused.kg} kg · {distText(focused.distM)}</small></span>
               </button>
             )}
