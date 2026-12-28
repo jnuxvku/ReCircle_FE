@@ -368,6 +368,7 @@ const vi: Dict = {
   'result.sample': 'Kết quả mẫu: AI chưa được kết nối',
 
   // empty states, photos
+  'map.noneHere': 'Không có món nào quanh đây. Hãy di chuyển hoặc thu nhỏ bản đồ.',
   'home.empty': 'Không có mục nào phù hợp với bộ lọc này.',
   'map.empty': 'Không có lượt thu gom nào phù hợp với bộ lọc này.',
   'shares.empty': 'Chưa có gì ở đây.',

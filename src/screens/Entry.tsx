@@ -5,6 +5,7 @@ import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, PostThumb, Sc
 import { LiveMap, toLatLng } from '../LiveMap'
 import { Empty, Mascot, catMascot } from '../Mascot'
 import { areaText, useMyArea } from '../areas'
+import { inView, type View } from '../view'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
 import { useCamera } from '../useCamera'
@@ -114,8 +115,11 @@ export function Home() {
   const requests = mine.filter((p) => p.pickup?.status === 'waiting').length
   const [filter, setFilter] = useState<'all' | Cat | 'near'>('all')
   const [focus, setFocus] = useState<string | null>(null)
-  const list = feed.filter((p) => (filter === 'all' ? true : filter === 'near' ? p.distM <= 1000 : p.cat === filter))
-  const focused = feed.find((p) => p.id === focus) ?? feed[0]
+  /** null on phones, where home has no map */
+  const [view, setView] = useState<View | null>(null)
+  const matching = feed.filter((p) => (filter === 'all' ? true : filter === 'near' ? p.distM <= 1000 : p.cat === filter))
+  const list = view ? inView(matching, view) : meKnown ? [...matching].sort((a, b) => a.distM - b.distM) : matching
+  const focused = list.find((p) => p.id === focus) ?? list[0]
   return (
     <Screen
       title={
@@ -153,7 +157,7 @@ export function Home() {
             <Chip active={filter === 'near'} onClick={() => setFilter('near')}>{t('home.within1km')}</Chip>
           </div>
           <p className="count">{t('home.count', { n: list.length })}</p>
-          {list.length === 0 && <Empty>{t(feed.length === 0 ? 'home.none' : 'home.empty')}</Empty>}
+          {list.length === 0 && <Empty>{t(feed.length === 0 ? 'home.none' : matching.length === 0 ? 'home.empty' : 'map.noneHere')}</Empty>}
           <div className="list">
             {list.map((p) => (
               <PostRow key={p.id} post={p} active={focused?.id === p.id} onClick={() => nav(`/post/${p.id}`)} />
@@ -164,8 +168,9 @@ export function Home() {
           <MapCanvas>
             <LiveMap
               fit={meKnown ? [toLatLng(me)] : undefined}
+              onView={setView}
               markers={[
-                ...feed.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focused?.id === p.id), label: postTitle(p, t), onClick: () => setFocus(p.id) })),
+                ...matching.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focused?.id === p.id), label: postTitle(p, t), onClick: () => setFocus(p.id) })),
                 ...(meKnown ? [{ id: 'me', at: toLatLng(me), html: dotHtml('me') }] : []),
               ]}
             />

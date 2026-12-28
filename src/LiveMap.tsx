@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { AREA } from './api/public-maps'
+import type { View } from './view'
 
 export type LatLng = [number, number]
 
@@ -76,14 +77,21 @@ type Props = {
   refit?: number
   interactive?: boolean
   zoom?: number
+  /** gets what the map shows after every move, and null while the map itself is hidden */
+  onView?: (v: View | null) => void
 }
 
-export function LiveMap({ markers = [], line, circle, fit, refit, interactive = true, zoom }: Props) {
+export function LiveMap({ markers = [], line, circle, fit, refit, interactive = true, zoom, onView }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const layer = useRef<L.LayerGroup | null>(null)
   const handlers = useRef<Record<string, (() => void) | undefined>>({})
   const fitKey = (fit ?? []).map((p) => p.join(',')).join(';')
+
+  const tell = useRef(onView)
+  useEffect(() => {
+    tell.current = onView
+  })
 
   // create the map once
   useEffect(() => {
@@ -99,6 +107,13 @@ export function LiveMap({ markers = [], line, circle, fit, refit, interactive = 
     })
     addTiles(m)
     if (interactive && window.matchMedia('(min-width: 768px)').matches) L.control.zoom({ position: 'bottomright' }).addTo(m)
+    m.on('moveend resize', () => {
+      if (!tell.current) return
+      if (m.getSize().x === 0) return tell.current(null)
+      const c = m.getCenter()
+      const b = m.getBounds()
+      tell.current({ center: [c.lat, c.lng], south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() })
+    })
     m.fitBounds(DEFAULT_BOUNDS, { animate: false })
     layer.current = L.layerGroup().addTo(m)
     map.current = m
