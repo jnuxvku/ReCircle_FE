@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { api } from './api'
 import { Btn, Screen, Toast } from './components'
 import { I18nProvider, useI18n } from './i18n'
 import { Empty } from './Mascot'
@@ -11,6 +12,12 @@ import { Account, Admin, Guide, Impact, MyShares, Notifications, PickedUp } from
 function Pickups() {
   const { role } = useStore()
   return role === 'collector' ? <CollectorPickups /> : <MyShares />
+}
+
+/** The installed app always opens here: whoever already has an account goes on to their own first screen. */
+function Start() {
+  const { role } = useStore()
+  return api.hasAccount() ? <Navigate to={role === 'collector' ? '/map' : '/home'} replace /> : <Onboarding />
 }
 
 /** Shows loading or a retry button until the first load is done. */
@@ -39,7 +46,7 @@ export default function App() {
       <StoreProvider>
         <HashRouter>
           <Routes>
-            <Route path="/" element={<Onboarding />} />
+            <Route path="/" element={<Start />} />
             <Route path="/snap" element={<Snap />} />
             <Route path="/result" element={<AIResult />} />
             <Route path="/unsure" element={<AIUnsure />} />

@@ -36,7 +36,20 @@ describe('app flow', () => {
     expect(await screen.findByText(/No posts yet/)).toBeTruthy()
   })
 
+  it('skips the start screen for someone who already has an account', async () => {
+    vi.spyOn(api, 'hasAccount').mockReturnValue(true)
+    render(<App />)
+    await waitFor(() => expect(window.location.hash).toBe('#/home'))
+    expect(screen.queryByText('Get started')).toBeNull()
+    cleanup()
+    localStorage.setItem('recircle.role', 'collector')
+    window.location.hash = '#/'
+    render(<App />)
+    await waitFor(() => expect(window.location.hash).toBe('#/map'))
+  })
+
   it('goes from the role picker straight to the home feed', async () => {
+    vi.spyOn(api, 'hasAccount').mockReturnValue(false) // a new device
     const user = userEvent.setup()
     render(<App />)
     await user.click(await screen.findByText('Get started'))
@@ -57,6 +70,7 @@ describe('app flow', () => {
   })
 
   it('switches the interface language', async () => {
+    vi.spyOn(api, 'hasAccount').mockReturnValue(false) // a new device
     const user = userEvent.setup()
     render(<App />)
     await user.click((await screen.findAllByRole('button', { name: /language/i }))[0])
