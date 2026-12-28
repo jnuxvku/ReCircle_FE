@@ -8,3 +8,8 @@ export function inView<P extends { lat: number; lng: number }>(points: P[], v: V
   const far = (p: P) => (p.lat - lat) ** 2 + ((p.lng - lng) * shrink) ** 2
   return points.filter((p) => p.lat >= v.south && p.lat <= v.north && p.lng >= v.west && p.lng <= v.east).sort((a, b) => far(a) - far(b))
 }
+
+/** The same order, with the posts someone has already reserved at the end */
+export function openFirst<P extends { status: string }>(posts: P[]): P[] {
+  return [...posts.filter((p) => p.status === 'posted'), ...posts.filter((p) => p.status !== 'posted')]
+}

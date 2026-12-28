@@ -5,7 +5,7 @@ import { Btn, CatBadge, Chip, LangSwitch, MapCanvas, MaterialIcon, PostThumb, Sc
 import { LiveMap, toLatLng } from '../LiveMap'
 import { Empty, Mascot, catMascot } from '../Mascot'
 import { areaText, useMyArea } from '../areas'
-import { inView, type View } from '../view'
+import { inView, openFirst, type View } from '../view'
 import { PhotoPicker } from '../PhotoPicker'
 import { AddressField, type Spot } from '../places'
 import { useCamera } from '../useCamera'
@@ -66,8 +66,9 @@ export function PostRow({ post, onClick, active }: { post: Post; onClick: () => 
   const { t, lang } = useI18n()
   const { toggleFav } = useStore()
   const fav = post.saved
+  const taken = post.status !== 'posted' // cannot be opened, but the heart still works
   return (
-    <button type="button" className={`post-row${active ? ' active' : ''}`} onClick={onClick}>
+    <button type="button" className={`post-row${active ? ' active' : ''}`} aria-disabled={taken} onClick={taken ? undefined : onClick}>
       <PostThumb post={post} icon={30} />
       <span className="pr-main">
         <b className="pr-title">{postTitle(post, t)}</b>
@@ -118,8 +119,9 @@ export function Home() {
   /** null on phones, where home has no map */
   const [view, setView] = useState<View | null>(null)
   const matching = feed.filter((p) => (filter === 'all' ? true : filter === 'near' ? p.distM <= 1000 : p.cat === filter))
-  const list = view ? inView(matching, view) : meKnown ? [...matching].sort((a, b) => a.distM - b.distM) : matching
-  const focused = list.find((p) => p.id === focus) ?? list[0]
+  const list = openFirst(view ? inView(matching, view) : meKnown ? [...matching].sort((a, b) => a.distM - b.distM) : matching)
+  const open = list.filter((p) => p.status === 'posted')
+  const focused = open.find((p) => p.id === focus) ?? open[0]
   return (
     <Screen
       title={
@@ -170,7 +172,7 @@ export function Home() {
               fit={meKnown ? [toLatLng(me)] : undefined}
               onView={setView}
               markers={[
-                ...matching.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focused?.id === p.id), label: postTitle(p, t), onClick: () => setFocus(p.id) })),
+                ...matching.map((p) => ({ id: p.id, at: toLatLng(p), html: pinHtml(p, focused?.id === p.id), label: postTitle(p, t), onClick: p.status === 'posted' ? () => setFocus(p.id) : undefined })),
                 ...(meKnown ? [{ id: 'me', at: toLatLng(me), html: dotHtml('me') }] : []),
               ]}
             />
