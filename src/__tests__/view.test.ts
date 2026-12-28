@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { inView } from '../view'
+import { inView, openFirst } from '../view'
 
 it('keeps what the map shows, closest to the middle first', () => {
   const at = (id: string, lat: number, lng: number) => ({ id, lat, lng })
@@ -8,4 +8,9 @@ it('keeps what the map shows, closest to the middle first', () => {
   expect(inView(points, view(16)).map((p) => p.id)).toEqual(['middle', 'edge'])
   expect(inView(points, view(16.2)).map((p) => p.id)).toEqual(['outside'])
   expect(inView(points, view(17))).toEqual([])
+})
+
+it('puts reserved posts last and keeps the order otherwise', () => {
+  const post = (id: string, status: string) => ({ id, status })
+  expect(openFirst([post('a', 'reserved'), post('b', 'posted'), post('c', 'reserved'), post('d', 'posted')]).map((p) => p.id)).toEqual(['b', 'd', 'a', 'c'])
 })

@@ -5,7 +5,7 @@ import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, PostThumb, Screen, Toast,
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { Empty, Mascot } from '../Mascot'
 import { areaText } from '../areas'
-import { inView, type View } from '../view'
+import { inView, openFirst, type View } from '../view'
 import { PhotoPicker } from '../PhotoPicker'
 import { PlaceList, usePlaces } from '../places'
 import { cleanDecimal, fromMinutes, plain, splitByEstimate, toMinutes, today } from '../logic'
@@ -66,7 +66,7 @@ export function MapScreen() {
   const kg = roundKg(chosen.reduce((s, p) => s + p.kg, 0))
   const km = roundKg(chosen.length * 0.8)
   const [view, setView] = useState<View | null>(null)
-  const here = view ? inView(shown, view) : shown
+  const here = openFirst(view ? inView(shown, view) : shown)
   /** posts a tap on the pin adds to the pickup; the others are only pointed out */
   const canPick = (p: (typeof feed)[number]) => p.status === 'posted' && p.owner === 'other'
   const list = useRef<HTMLDivElement>(null)
@@ -102,10 +102,13 @@ export function MapScreen() {
           at: toLatLng(p),
           html: pinHtml(p, chosen.includes(p)),
           label: postTitle(p, t),
-          onClick: () => {
-            setFocus(p.id)
-            if (canPick(p)) setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id])
-          },
+          onClick:
+            p.status === 'posted'
+              ? () => {
+                  setFocus(p.id)
+                  if (canPick(p)) setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id])
+                }
+              : undefined,
         })),
         { id: 'me', at: toLatLng(me), html: dotHtml('me') },
       ]
@@ -155,7 +158,7 @@ export function MapScreen() {
               {here.length > 0 && (
                 <div className="map-list" ref={list}>
                   {here.map((p) => (
-                    <button key={p.id} type="button" className={`map-card${chosen.includes(p) || (p.id === focus && !canPick(p)) ? ' on' : ''}`} data-id={p.id} onClick={() => nav(`/post/${p.id}`)}>
+                    <button key={p.id} type="button" className={`map-card${chosen.includes(p) || (p.id === focus && p.status === 'posted' && !canPick(p)) ? ' on' : ''}`} data-id={p.id} disabled={p.status !== 'posted'} onClick={() => nav(`/post/${p.id}`)}>
                       <PostThumb post={p} size="sm" />
                       <span className="mc-tx">
                         <b>{postTitle(p, t)}</b>
