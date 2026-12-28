@@ -390,6 +390,7 @@ const en = {
   'result.sample': 'Sample result: the AI is not connected yet',
 
   // empty states, photos
+  'map.noneHere': 'Nothing around here. Move the map or zoom out.',
   'home.empty': 'No items match this filter.',
   'map.empty': 'No pickups match this filter.',
   'shares.empty': 'Nothing here yet.',

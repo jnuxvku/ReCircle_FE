@@ -367,6 +367,7 @@ const ko: Dict = {
   'result.sample': '예시 결과예요. AI가 아직 연결되지 않았어요',
 
   // empty states, photos
+  'map.noneHere': '이 근처에는 나눔이 없어요. 지도를 옮기거나 축소해 보세요.',
   'home.empty': '이 필터에 맞는 나눔이 없어요.',
   'map.empty': '이 필터에 맞는 수거 건이 없어요.',
   'shares.empty': '아직 아무것도 없어요.',

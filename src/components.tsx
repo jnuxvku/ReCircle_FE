@@ -370,7 +370,8 @@ export function MapCanvas({ children, className = '' }: { children?: ReactNode; 
 /* marker HTML for the live map (rendered once per marker, so no React inside Leaflet) */
 export function pinHtml(post: Post, active: boolean): string {
   const icon = renderToStaticMarkup(<MaterialIcon material={post.material} size={active ? 22 : 18} />)
-  return `<span class="pin pin-${post.cat}${active ? ' active' : ''}">${icon}</span>`
+  const taken = post.status === 'posted' ? '' : ' taken'
+  return `<span class="pin pin-${post.cat}${taken}${active ? ' active' : ''}">${icon}</span>`
 }
 
 export function dotHtml(kind: 'me' | 'dropoff' | 'start' | 'end' | 'stop', n?: number): string {

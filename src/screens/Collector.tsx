@@ -5,6 +5,7 @@ import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, PostThumb, Screen, Toast,
 import { LiveMap, toLatLng, type LatLng, type MapMarker } from '../LiveMap'
 import { Empty, Mascot } from '../Mascot'
 import { areaText } from '../areas'
+import { inView, type View } from '../view'
 import { PhotoPicker } from '../PhotoPicker'
 import { PlaceList, usePlaces } from '../places'
 import { cleanDecimal, fromMinutes, plain, splitByEstimate, toMinutes, today } from '../logic'
@@ -64,7 +65,9 @@ export function MapScreen() {
   const chosen = feed.filter((p) => selected.includes(p.id) && p.status === 'posted')
   const kg = roundKg(chosen.reduce((s, p) => s + p.kg, 0))
   const km = roundKg(chosen.length * 0.8)
-  const focused = shown.find((p) => p.id === focus) ?? shown[0]
+  const [view, setView] = useState<View | null>(null)
+  const here = view ? inView(shown, view) : shown
+  const focused = here.find((p) => p.id === focus) ?? here[0]
   const { dealer } = useDealer()
   const planRoute = async () => {
     const ok = await act('collector', async () => {
@@ -124,7 +127,7 @@ export function MapScreen() {
         )}
       </div>
       <MapCanvas className="map-full">
-        <LiveMap markers={place ? [...markers, { id: 'place', at: toLatLng(place), html: dotHtml('dropoff'), label: place.name }] : markers} fit={center ? [center] : undefined} refit={located} />
+        <LiveMap markers={place ? [...markers, { id: 'place', at: toLatLng(place), html: dotHtml('dropoff'), label: place.name }] : markers} fit={center ? [center] : undefined} refit={located} onView={setView} />
         <button
           type="button"
           className="locate"
@@ -167,7 +170,7 @@ export function MapScreen() {
                   </button>
                 </div>
               ) : (
-                <p className="map-hint light">{shown.length === 0 ? t(feed.length === 0 ? 'home.none' : 'map.empty') : t('map.hint')}</p>
+                <p className="map-hint light">{shown.length === 0 ? t(feed.length === 0 ? 'home.none' : 'map.empty') : t(here.length === 0 ? 'map.noneHere' : 'map.hint')}</p>
               )}
             </>
           )}
