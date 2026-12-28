@@ -67,10 +67,12 @@ export function MapScreen() {
   const km = roundKg(chosen.length * 0.8)
   const [view, setView] = useState<View | null>(null)
   const here = view ? inView(shown, view) : shown
+  /** posts a tap on the pin adds to the pickup; the others are only pointed out */
+  const canPick = (p: (typeof feed)[number]) => p.status === 'posted' && p.owner === 'other'
   const list = useRef<HTMLDivElement>(null)
   // a tapped pin brings its card into view
   useEffect(() => {
-    if (focus) list.current?.querySelector('.map-card.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+    if (focus) list.current?.querySelector(`[data-id="${CSS.escape(focus)}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' })
   }, [focus])
   const { dealer } = useDealer()
   const planRoute = async () => {
@@ -102,7 +104,7 @@ export function MapScreen() {
           label: postTitle(p, t),
           onClick: () => {
             setFocus(p.id)
-            if (p.status === 'posted' && p.owner === 'other') setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id])
+            if (canPick(p)) setSelected(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : [...selected, p.id])
           },
         })),
         { id: 'me', at: toLatLng(me), html: dotHtml('me') },
@@ -153,7 +155,7 @@ export function MapScreen() {
               {here.length > 0 && (
                 <div className="map-list" ref={list}>
                   {here.map((p) => (
-                    <button key={p.id} type="button" className={`map-card${p.id === focus ? ' on' : ''}`} onClick={() => nav(`/post/${p.id}`)}>
+                    <button key={p.id} type="button" className={`map-card${chosen.includes(p) || (p.id === focus && !canPick(p)) ? ' on' : ''}`} data-id={p.id} onClick={() => nav(`/post/${p.id}`)}>
                       <PostThumb post={p} size="sm" />
                       <span className="mc-tx">
                         <b>{postTitle(p, t)}</b>
