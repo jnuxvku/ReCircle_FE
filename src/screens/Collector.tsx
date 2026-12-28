@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Calendar, Check, ChevronRight, Clock, Gift, Heart, LocateFixed, Lock, MapPin, Minus, Navigation, Plus, Receipt, Scale, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Btn, CatBadge, Chip, MapCanvas, MaterialIcon, PostThumb, Screen, Toast, dotHtml, pinHtml, useToast } from '../components'
@@ -67,7 +67,11 @@ export function MapScreen() {
   const km = roundKg(chosen.length * 0.8)
   const [view, setView] = useState<View | null>(null)
   const here = view ? inView(shown, view) : shown
-  const focused = here.find((p) => p.id === focus) ?? here[0]
+  const list = useRef<HTMLDivElement>(null)
+  // a tapped pin brings its card into view
+  useEffect(() => {
+    if (focus) list.current?.querySelector('.map-card.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+  }, [focus])
   const { dealer } = useDealer()
   const planRoute = async () => {
     const ok = await act('collector', async () => {
@@ -146,16 +150,20 @@ export function MapScreen() {
             ))
           ) : (
             <>
-              {focused && (
-                <button type="button" className="map-card" onClick={() => nav(`/post/${focused.id}`)}>
-                  <PostThumb key={focused.id} post={focused} size="sm" />
-                  <span className="mc-tx">
-                    <b>{postTitle(focused, t)}</b>
-                    <small className="muted">{areaText(focused.area, lang)} · {distText(focused.distM)} · {agoText(focused, t)}</small>
-                    <span className="row gap"><CatBadge cat={focused.cat} /><small className="muted">≈ {focused.kg} kg</small></span>
-                    <span className="row between"><b className="green">{focused.status === 'reserved' ? t('home.reserved') : t('common.free')}</b><span className="muted heart"><Heart size={14} fill={focused.saved ? 'currentColor' : 'none'} /> {focused.saves}</span></span>
-                  </span>
-                </button>
+              {here.length > 0 && (
+                <div className="map-list" ref={list}>
+                  {here.map((p) => (
+                    <button key={p.id} type="button" className={`map-card${p.id === focus ? ' on' : ''}`} onClick={() => nav(`/post/${p.id}`)}>
+                      <PostThumb post={p} size="sm" />
+                      <span className="mc-tx">
+                        <b>{postTitle(p, t)}</b>
+                        <small className="muted">{areaText(p.area, lang)} · {distText(p.distM)} · {agoText(p, t)}</small>
+                        <span className="row gap"><CatBadge cat={p.cat} /><small className="muted">≈ {p.kg} kg</small></span>
+                        <span className="row between"><b className={p.status === 'reserved' ? 'muted' : 'green'}>{p.status === 'reserved' ? t('home.reserved') : t('common.free')}</b><span className="muted heart"><Heart size={14} fill={p.saved ? 'currentColor' : 'none'} /> {p.saves}</span></span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
               )}
               {chosen.length > 0 ? (
                 <div className="sel-bar">
