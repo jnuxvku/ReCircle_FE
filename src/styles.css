@@ -288,7 +288,7 @@ small { font-size: 13px; }
 .map-list { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -12px -8px; padding: 4px 12px 14px; scrollbar-width: none; }
 .map-list .map-card { flex: 0 0 86%; scroll-snap-align: center; }
 .map-list .map-card:only-child { flex-basis: 100%; }
-.map-card.on { outline: 2px solid var(--green); outline-offset: -2px; }
+.map-card.on { background: var(--mint); outline: 2px solid var(--green); outline-offset: -2px; }
 .map-card.static { align-items: center; }
 .map-card > span:last-child { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .home-map .map-card { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 120px); z-index: 5; }
